@@ -249,7 +249,7 @@ The key words MAY, MUST, MUST NOT, OPTIONAL, RECOMMENDED, REQUIRED, SHOULD, and 
 
 [[def: JSON Schema, json schema, json schemas, JSON Schemas]]:
 
-~ A schema for JSON documents, as defined by [JSON Schema](https://json-schema.org/); the `json_schema` of a [[ref: credential schema]] is one.
+~ A schema for JSON documents, as defined by [JSON Schema](https://json-schema.org/); the `json_schema` of a [[ref: credential schema]] is one, written for draft 2020-12 ([[MOD-CS-MSG-1]](#mod-cs-msg-1-create-credential-schema)).
 
 [[def: linked-vp]]:
 ~ A presentation of a [[ref: verifiable credential]] as specified in [LINKED-VP](https://identity.foundation/linked-vp/).
@@ -477,7 +477,7 @@ Example of a JSON Schema credential schema:
 
 ```json
 {
-  "$id": "vpr:verana:VPR_CHAIN_ID:cs:VPR_CREDENTIAL_SCHEMA_ID", // ignored: set by the VPR to vpr:verana:<chain id>:cs:<id>
+  "$id": "vpr:verana:VPR_ID:cs:VPR_CREDENTIAL_SCHEMA_ID", // ignored: set by the VPR to vpr:verana:<vpr id>:cs:<id>
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ExampleCredential",
   "description": "ExampleCredential using JsonSchema",
@@ -1418,6 +1418,7 @@ entity "GlobalVariables" as gv {
   +network_gas_price: decimal
   ngf_acceptance_deadline: timestamp
   +gf_acceptance_grace_min: duration
+  +vpr_id: string
   +max_gas_per_msg_type: map<string, number>
 }
 
@@ -1916,7 +1917,7 @@ Exchange rates are a *protocol-level oracle*: they are consumed by [[MOD-XR-QRY-
 
 Amounts in [[ref: main fiat currency]] below are in its minor units ([[ref: main fiat currency]]).
 
-Each group below is owned by the module whose Update Module Parameters message changes it: Credential Schema by [[MOD-CS-MSG-4]](#mod-cs-msg-4-update-module-parameters); Accreditation by [[MOD-AC-MSG-11]](#mod-ac-msg-11-update-accreditation-module-parameters); Trust Deposit and Trust Unit Index, Native denom and Network fees by [[MOD-TD-MSG-4]](#mod-td-msg-4-update-module-parameters); Distribution by [[MOD-DS-MSG-1]](#mod-ds-msg-1-update-module-parameters); Exchange Rate by [[MOD-XR-MSG-6]](#mod-xr-msg-6-update-module-parameters); Delegation by [[MOD-DE-MSG-12]](#mod-de-msg-12-update-module-parameters); Digests by [[MOD-DI-MSG-3]](#mod-di-msg-3-update-module-parameters); Verifiable Service by [[MOD-VS-MSG-4]](#mod-vs-msg-4-update-module-parameters); Corporation by [[MOD-CO-MSG-3]](#mod-co-msg-3-update-module-parameters); Ecosystem by [[MOD-ES-MSG-4]](#mod-es-msg-4-update-module-parameters). The Network governance group is set at genesis and maintained by the Governance Framework module; no Update Module Parameters message changes it. The Governance Framework group is changed by [[MOD-GF-MSG-5]](#mod-gf-msg-5-update-module-parameters). The immutable parameters, `main_fiat_currency`, `tu_peg_value_genesis`, `epoch_length`, `vna_total_supply` and `council_account`, are refused by every Update Module Parameters message. Every `*_creation_fee` below is a [[ref: creation fee]].
+Each group below is owned by the module whose Update Module Parameters message changes it: Credential Schema by [[MOD-CS-MSG-4]](#mod-cs-msg-4-update-module-parameters); Accreditation by [[MOD-AC-MSG-11]](#mod-ac-msg-11-update-accreditation-module-parameters); Trust Deposit and Trust Unit Index, Native denom and Network fees by [[MOD-TD-MSG-4]](#mod-td-msg-4-update-module-parameters); Distribution by [[MOD-DS-MSG-1]](#mod-ds-msg-1-update-module-parameters); Exchange Rate by [[MOD-XR-MSG-6]](#mod-xr-msg-6-update-module-parameters); Delegation by [[MOD-DE-MSG-12]](#mod-de-msg-12-update-module-parameters); Digests by [[MOD-DI-MSG-3]](#mod-di-msg-3-update-module-parameters); Verifiable Service by [[MOD-VS-MSG-4]](#mod-vs-msg-4-update-module-parameters); Corporation by [[MOD-CO-MSG-3]](#mod-co-msg-3-update-module-parameters); Ecosystem by [[MOD-ES-MSG-4]](#mod-es-msg-4-update-module-parameters). The Network governance group is set at genesis and maintained by the Governance Framework module; no Update Module Parameters message changes it. The Governance Framework group is changed by [[MOD-GF-MSG-5]](#mod-gf-msg-5-update-module-parameters). The immutable parameters, `main_fiat_currency`, `tu_peg_value_genesis`, `epoch_length`, `vna_total_supply`, `council_account` and `vpr_id`, are refused by every Update Module Parameters message. Every `*_creation_fee` below is a [[ref: creation fee]].
 
 **Corporation:**
 
@@ -1990,6 +1991,7 @@ Each group below is owned by the module whose Update Module Parameters message c
 
 **Network governance:**
 
+- `vpr_id` (string(32)) (*mandatory*): the identifier of this [[ref: VPR]], from which the identifiers of its credential schemas are built (`vpr:verana:<vpr id>:cs:<id>`, [[MOD-CS-MSG-1]](#mod-cs-msg-1-create-credential-schema)). Lower-case letters, digits and hyphens, starting with a letter, at most 32 characters. Set at the first genesis of the chain, to the chain id of that genesis without its revision number (`vna-mainnet` for a chain that starts as `vna-mainnet-1`), and immutable: a chain restarted under another chain id keeps it, so that no schema identifier ever changes.
 - `council_account` (account) (*mandatory*): the group policy account of the [[ref: council]] ([GOV-1](#network-governance)); set at genesis, immutable.
 - `network_governance_framework_versions` (uint64[]) (*mandatory*): the ids of the `GovernanceFrameworkVersion` entries of the [[ref: NGF]], in version order, a few ids ever: the version in force is the last one whose `active_since` is set, a draft in preparation is a last one with `active_since` null ([[MOD-GF-MSG-1]](#mod-gf-msg-1-add-governance-framework-document), [[MOD-GF-MSG-2]](#mod-gf-msg-2-increase-active-governance-framework-version)). Set at genesis ([[NGG]](#ngg-genesis-network-governance-framework)).
 - `ngf_acceptance_deadline` (timestamp) (*optional*): end of the grace period opened by the last activation of an [[ref: NGF]] version ([[MOD-GF-MSG-2]](#mod-gf-msg-2-increase-active-governance-framework-version) through a [[ref: governance proposal]]), during which the corporations that accepted a former version keep acting ([[GF-CHECK-1]](#gf-check-1-network-governance-framework-acceptance)); null at genesis.
@@ -2359,7 +2361,7 @@ Any method failure in the precondition/basic checks SHOULD lead to a CLI ERROR /
 
 This module manages [[ref: corporation]] entries — the VPR-level entity that references the verifiable service entry of its identifier and carries a governance framework and lifecycle attributes, and is anchored on-chain by a `policy_address` account that signs on its behalf. A `Corporation` entry MUST exist before its `policy_address` can be named as the `corporation` of any other VPR message, or execute one through a passed proposal, and before its `id` can be referenced as `corporation_id` (see [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation)).
 
-**Group lifecycle operations:** Membership management (adding/removing members), proposal submission, voting, and proposal execution are handled directly via the Cosmos SDK `x/group` module. VPR does not wrap these operations (except for the membership messages of the council group, [GOV-1](#network-governance)). Implementations MUST refer to the `x/group` specification for `MsgUpdateGroupMembers`, `MsgSubmitProposal`, `MsgVote`, `MsgWithdrawProposal`, and `MsgExec`. One rule departs from it, for the group of every corporation as for the council ([GOV-3](#network-governance)): a proposal whose execution failed is final. Its messages MUST NOT be executed again, by any account, and the group decides again through a new proposal and a new vote. A decision is thus never applied after its vote in a situation its voters did not see, as would be a slash that failed for want of a deposit, or a payment that failed for want of funds and was made since through another proposal. Discovery queries (`GroupsByMember`, `ProposalsByGroupPolicy`, `VotesByProposal`) from `x/group` apply directly. Because `group_policy_as_admin` is always `true` (see [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation)), the group policy address is the admin of the group — not the account that created it. Therefore all group lifecycle operations, including member updates, MUST go through the group's own proposal and voting process (`MsgSubmitProposal` → `MsgVote` → `MsgExec`); no account can bypass this by calling group admin messages directly.
+**Group lifecycle operations:** Membership management (adding/removing members), proposal submission, voting, and proposal execution are handled directly via the Cosmos SDK `x/group` module. VPR does not wrap these operations (except for the membership messages of the council group, [GOV-1](#network-governance)). Implementations MUST refer to the `x/group` specification for `MsgUpdateGroupMembers`, `MsgSubmitProposal`, `MsgVote`, `MsgWithdrawProposal`, and `MsgExec`. One rule departs from it, for the group of every corporation as for the council ([GOV-3](#network-governance)): a proposal whose execution failed is final. Its messages MUST NOT be executed again, by any account, and the group decides again through a new proposal and a new vote. A decision is thus never applied after its vote in a situation its voters did not see, as would be a slash that failed for want of a deposit, or a payment that failed for want of funds and was made since through another proposal. Discovery queries (`GroupsByMember`, `ProposalsByGroupPolicy`, `VotesByProposal`) from `x/group` apply directly. Because `group_policy_as_admin` is always `true` (see [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation)), the group policy address is the admin of the group — not the account that created it. Therefore all group lifecycle operations, including member updates, MUST go through the group's own proposal and voting process (`MsgSubmitProposal` → `MsgVote` → `MsgExec`); no account can bypass this by calling group admin messages directly. This holds for the life of the corporation: the admin of a corporation's group and of its group policy MUST remain its `policy_address`, and `MsgUpdateGroupAdmin` and `MsgUpdateGroupPolicyAdmin` that target the group or the policy of a corporation MUST be rejected on whatever path they arrive, a proposal of that group included, as they are for the council group ([GOV-1](#network-governance)). A corporation that wants one person to decide gives its group a single member, or a decision policy that one member meets; it does not place itself under an account outside its own decisions. A member MAY leave a group (`MsgLeaveGroup`) as the group module allows; a corporation whose group has no member left, or whose members have lost their keys, can no longer act, and nothing in this specification restores it.
 
 #### [MOD-CO-MSG-1] Create Corporation
 
@@ -3160,7 +3162,7 @@ Anyone CAN run this [[ref: query]].
 
 ##### [MOD-GF-QRY-3-1] List Module Parameters execution of the query
 
-Return the list of the existing parameters and their values: the Governance Framework group of [GlobalVariables](#globalvariables), and its Network governance group, which no message changes and no other query returns (`council_account`, `network_governance_framework_versions`, `ngf_acceptance_deadline`). Return also `ngf_version`, the `version` of the [[ref: NGF]] version in force (the last entry of `network_governance_framework_versions` whose `active_since` is set): a client needs it to build [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation) and [[MOD-GF-MSG-3]](#mod-gf-msg-3-accept-governance-framework-version), and reads it here by key, without an indexer.
+Return the list of the existing parameters and their values: the Governance Framework group of [GlobalVariables](#globalvariables), and its Network governance group, which no message changes and no other query returns (`vpr_id`, `council_account`, `network_governance_framework_versions`, `ngf_acceptance_deadline`). Return also `ngf_version`, the `version` of the [[ref: NGF]] version in force (the last entry of `network_governance_framework_versions` whose `active_since` is set): a client needs it to build [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation) and [[MOD-GF-MSG-3]](#mod-gf-msg-3-accept-governance-framework-version), and reads it here by key, without an indexer.
 
 ### [NGG] Genesis Network Governance Framework
 
@@ -3209,7 +3211,10 @@ If any of these precondition checks fail, method MUST abort.
 - `corporation` (account): MUST be the `policy_address` of a registered corporation ([[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check)), authenticated by the `signer`'s authorization ([[AUTHZ-CHECK]](#authz-check-common-authorization-and-fee-grant-checks)) or, on the group-proposal path, as the executing policy account.
 - `signer` (account): (Signer) signature must be verified. If `signer` is the `corporation` account (group-proposal path), [[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check) MUST pass for `corporation`; else [[AUTHZ-CHECK]](#authz-check-common-authorization-and-fee-grant-checks) MUST pass for this (`corporation`, `signer`) pair and this message type.
 - `ecosystem_id` MUST represent an existing `Ecosystem` entry `ecosystem` and `ecosystem.corporation_id` MUST equal `co.id` (where `co` is the `Corporation` entry resolved from the message's `corporation` account).
-- `json_schema` MUST be a valid [[ref: JSON Schema]], and size must not be greater than `GlobalVariables.credential_schema_schema_max_size`. `$id` of the [[ref: JSON Schema]], whatever was submitted, is set during execution to `vpr:verana:<chain id>:cs:<id>`, the chain id of the VPR and the auto-generated id of this `CredentialSchema`.
+- `json_schema` MUST be a valid [[ref: JSON Schema]], and size must not be greater than `GlobalVariables.credential_schema_schema_max_size`. `$id` of the [[ref: JSON Schema]], whatever was submitted, is set during execution to `vpr:verana:<vpr id>:cs:<id>`, from `GlobalVariables.vpr_id` and the auto-generated id of this `CredentialSchema`. It is never built from the chain id, and once stored it is never recomputed: the identifier of a schema is written into the credentials issued under it, and outlives a restart of the chain under another chain id. The following MUST hold for the form that is stored, with that `$id`; else abort:
+  - it is a schema of JSON Schema draft 2020-12: its root carries the `$schema` keyword with the value `https://json-schema.org/draft/2020-12/schema`, and it is valid against the meta-schema of that draft. A schema written for another draft is refused; in draft 2020-12 the `id` keyword of the earliest drafts identifies nothing.
+  - `$id` appears as a keyword at the root only, never in a subschema: the schema is one resource, known by the identifier the VPR gives it, and no part of it can claim another identifier, that of another credential schema of the VPR included. A property of the credential that is named `$id` or `id` (a key of a `properties` object) is not a keyword and is allowed.
+  - every `$ref` and every `$dynamicRef` points to a part of the schema itself (a reference that starts with `#`): the VPR resolves no reference, and a credential schema is complete in one document.
 - `issuer_grantor_accreditation_validity_period` must be between 0 (never expire) and `GlobalVariables.credential_schema_issuer_grantor_accreditation_validity_period_max_days` days.
 - `verifier_grantor_accreditation_validity_period` must be between 0 (never expire) and `GlobalVariables.credential_schema_verifier_grantor_accreditation_validity_period_max_days` days.
 - `issuer_accreditation_validity_period` must be between 0 (never expire) and `GlobalVariables.credential_schema_issuer_accreditation_validity_period_max_days` days.
@@ -3252,7 +3257,7 @@ Method execution MUST perform the following tasks in a [[ref: transaction]], and
 
   - `cs.id`: auto-incremented uint64.
   - `cs.ecosystem_id`: id of the `Ecosystem` entry that will be the owner of `cs`.
-  - `cs.json_schema`: `json_schema`, with its `$id` set to `vpr:verana:<chain id>:cs:<cs.id>` (the chain id of the VPR and the generated `cs.id`, whatever `$id` was submitted), and then canonicalize it using the [JSON Canonicalization Scheme (JCS)](https://www.rfc-editor.org/rfc/rfc8785) as defined in RFC 8785. Schema MUST be saved canonized.
+  - `cs.json_schema`: `json_schema`, with its `$id` set to `vpr:verana:<vpr id>:cs:<cs.id>` (`GlobalVariables.vpr_id` and the generated `cs.id`, whatever `$id` was submitted), and then canonicalize it using the [JSON Canonicalization Scheme (JCS)](https://www.rfc-editor.org/rfc/rfc8785) as defined in RFC 8785. Schema MUST be saved canonized.
   - `cs.issuer_grantor_accreditation_validity_period`: `issuer_grantor_accreditation_validity_period`
   - `cs.verifier_grantor_accreditation_validity_period`: `verifier_grantor_accreditation_validity_period`
   - `cs.issuer_accreditation_validity_period`: `issuer_accreditation_validity_period`
@@ -7356,7 +7361,7 @@ Return the module parameters: `vs_creation_fee` and `vid_rotation_max_transition
 
 ## Initial Data Requirements
 
-A network of this version starts from a genesis built for it. This specification defines no migration from the state of a chain that runs an earlier version: such a network is started anew. A genesis produced by exporting the state of a chain of this version is covered by [[TUG]](#tug-genesis-trust-unit-index).
+A network of this version starts from a genesis built for it. This specification defines no migration from the state of a chain that runs an earlier version: such a network is started anew. A genesis produced by exporting the state of a chain of this version is covered by [[TUG]](#tug-genesis-trust-unit-index). Two rules bind the time of such a genesis. Its genesis time MUST NOT be earlier than the time of the last block of the exported state, else the genesis is invalid: the first block would run before the dates the state holds, and what had expired would be valid again for that block. And an `x/feegrant` allowance whose expiration is at or before that genesis time MUST NOT be carried into it, with whatever the implementation keeps about it, exactly as if the chain had run until then; the `FeeGrant` or `Sponsorship` entry it realized is carried, ended by expiry. Such a genesis MAY take another chain id; it carries `GlobalVariables.vpr_id` and every stored `json_schema` unchanged.
 
 ### [GLO] Global Variables
 
@@ -7436,6 +7441,7 @@ Default values MUST be set at VPR initialization (genesis). Below you'll find so
 
 **Network governance:**
 
+- `vpr_id` (string(32)) (*mandatory*): the chain id of the first genesis without its revision number (`vna-mainnet` for `vna-mainnet-1`); immutable, and carried unchanged by a genesis produced by exporting the state of the chain, whatever chain id that genesis takes.
 - `council_account` (account) (*mandatory*): the policy account of the genesis council group ([GCO](#gco-genesis-council)).
 - `network_governance_framework_versions` (uint64[]) (*mandatory*): the id of the genesis version ([[NGG]](#ngg-genesis-network-governance-framework)).
 - `ngf_acceptance_deadline` (timestamp) (*optional*): null.
