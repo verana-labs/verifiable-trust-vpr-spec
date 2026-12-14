@@ -153,6 +153,9 @@ The key words MAY, MUST, MUST NOT, OPTIONAL, RECOMMENDED, REQUIRED, SHOULD, and 
 [[def: council account]]:
 ~ The group policy account of the [[ref: council]], `GlobalVariables.council_account`: the authority that executes the messages a [[ref: governance proposal]] carries.
 
+[[def: creation fee, creation fees]]:
+~ A non-refundable amount that the creation of an entry costs, set by the [[ref: council]] in [[ref: main fiat currency]] and paid in [[ref: native denom]], at the rate of the block, to the [[ref: distribution pool]]. It prices the place the entry takes on the ledger and deters spam; it mints no [[ref: trust units]] and can be zero. There is one parameter per kind of entry, named `<entity>_creation_fee`. See [GlobalVariables](#globalvariables).
+
 [[def: credential schema, credential schemas]]:
 ~ A [[ref: VPR]] resource which represents a verifiable credential definition and the associated accreditations and business rules for issuing, verifying or holding a credential linked to this credential schema.
 
@@ -175,7 +178,7 @@ The key words MAY, MUST, MUST NOT, OPTIONAL, RECOMMENDED, REQUIRED, SHOULD, and 
 ~ Token that has been configured and is recognized in a [[ref: VPR]], example: uvna, USDC.  
 
 [[def: distribution pool]]:
-~ The module account that collects every deposit-bound amount, repayment, registration and creation fee and [[ref: network fee]], and is paid out at each [[ref: epoch]] boundary. See [[DIST-1]](#dist-1-epoch-payout-order).
+~ The module account that collects every deposit-bound amount, repayment, [[ref: creation fee]] and [[ref: network fee]], and is paid out at each [[ref: epoch]] boundary. See [[DIST-1]](#dist-1-epoch-payout-order).
 
 [[def: ecosystem, ecosystems]]:
 ~ An `Ecosystem` entry: a trust domain controlled by a [[ref: corporation]], that publishes [[ref: credential schemas]] and an [[ref: EGF]], and decides who issues and verifies credentials of those schemas. See [Ecosystem](#ecosystem).
@@ -246,7 +249,7 @@ The key words MAY, MUST, MUST NOT, OPTIONAL, RECOMMENDED, REQUIRED, SHOULD, and 
 
 [[def: JSON Schema, json schema, json schemas, JSON Schemas]]:
 
-~ A schema for JSON documents, as defined by [JSON Schema](https://json-schema.org/); the `json_schema` of a [[ref: credential schema]] is one.
+~ A schema for JSON documents, as defined by [JSON Schema](https://json-schema.org/); the `json_schema` of a [[ref: credential schema]] is one, written for draft 2020-12 ([[MOD-CS-MSG-1]](#mod-cs-msg-1-create-credential-schema)).
 
 [[def: linked-vp]]:
 ~ A presentation of a [[ref: verifiable credential]] as specified in [LINKED-VP](https://identity.foundation/linked-vp/).
@@ -315,7 +318,7 @@ The key words MAY, MUST, MUST NOT, OPTIONAL, RECOMMENDED, REQUIRED, SHOULD, and 
 ~ A verifiable credential as defined in [[spec-norm:VC-DATA-MODEL]].
 
 [[def: verifiable identifier, VID, VIDs]]:
-~ A digital identifier bound to cryptographic key material, so that another party can verify control of the identifier and resolve it to keys and, when in public use, to endpoint addresses. Defined by the [Trust Spanning Protocol (TSP) Specification](https://trustoverip.github.io/tswg-tsp-specification/). A [[ref: DID]] is a VID.
+~ A digital identifier bound to cryptographic key material, so that another party can verify control of the identifier and resolve it to keys and, when in public use, to endpoint addresses. Defined by the [Trust Spanning Protocol (TSP) Specification](https://trustoverip.github.io/tswg-tsp-specification/). A [[ref: DID]] is a VID. In this version, the identifiers registered in a [[ref: VPR]] are DIDs ([VerifiableService](#verifiableservice)).
 
 [[def: verifiable public registry, VPR, VPRs]]:
 ~ A public, decentralized, ledger-based network that stores [[ref: ecosystems]], their [[ref: credential schemas]] and the [[ref: credential schema accreditations]] of their participants, and that charges and rewards participants for their use of it. This specification defines a VPR.
@@ -474,7 +477,7 @@ Example of a JSON Schema credential schema:
 
 ```json
 {
-  "$id": "vpr:verana:VPR_CHAIN_ID:cs:VPR_CREDENTIAL_SCHEMA_ID", // ignored: set by the VPR to vpr:verana:<chain id>:cs:<id>
+  "$id": "vpr:verana:VPR_ID:cs:VPR_CREDENTIAL_SCHEMA_ID", // ignored: set by the VPR to vpr:verana:<vpr id>:cs:<id>
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ExampleCredential",
   "description": "ExampleCredential using JsonSchema",
@@ -732,7 +735,7 @@ The trust deposit is automatically funded through transactions involving **trust
 The trust deposit is fundamental to the **proof of trust** mechanism of the [[ref: Verifiable Trust Specification]], and it operates as follows:
 
 - The more a [[ref: corporation]] uses the [[ref: VPR]], the more its [[ref: trust deposit]] grows.
-- **Trust is a subscription**: because the [[ref: trust unit peg value]] declines each [[ref: epoch]] by `tu_decay_rate`, a static deposit loses fiat value over time. The trust score therefore reflects **recent** paid usage: earned, never bought, and gone if not maintained.
+- **Trust is a subscription**: because the [[ref: trust unit peg value]] declines each [[ref: epoch]] by `tu_decay_rate`, a static deposit loses fiat value over time. The trust score therefore reflects **recent** paid usage: it is paid for through the registry, cannot be transferred or acquired from another party, and fades if not maintained.
 - **network-level penalties**: If a participant violates the [[ref: NGF]] or engages in **fraudulent activity**, their **trust deposit may be partially or fully slashed** by the [[ref: VPR]]'s governance authority. The debt is recorded in [[ref: main fiat currency]] at the **mint-time cost basis** of the slashed trust units — what was originally paid for them, not their decayed value: trust scores decay, **liabilities do not**, and misbehavior costs the same whether the deposit was funded yesterday or a year ago.
 - **ecosystem-level penalties**: If a participant operates within an ecosystem (e.g., as a [[ref: grantor]], [[ref: issuer]], [[ref: verifier]], or [[ref: holder]],...) and **fails to comply** with that ecosystem’s governance framework (EGF), the **trust units attributed to the offending participation** (service entry, schema, role) can be slashed by the corresponding [[ref: ecosystem governance authority]], or by a validator above it in the `Accreditation` tree ([[MOD-AC-MSG-12]](#mod-ac-msg-12-slash-participation-trust-deposit)).
 - While a slash debt is unrepaid, the slashed participation (ecosystem slash) or every participation of the corporation (network slash) is **barred**: its entries are not active and no new trust units can be minted to it. The debt is recorded on the slashed [ParticipationTrustDeposit](#participationtrustdeposit) or [TrustDeposit](#trustdeposit) entry, at the mint-time cost basis. Repayment is made in [[ref: native denom]] worth that cost basis at current rates, and **restores the slashed trust units** at their decayed current value: the gap between the basis paid and the value restored is the penalty premium, and restoring trust costs **more tokens when the token is cheap**.
@@ -1274,6 +1277,7 @@ entity "VsAccountBudget" as vsbudget {
 entity "VerifiableService" as vs {
   *id: uint64
   +vid: string
+  reserved_vid: string
   period: duration
   +created: timestamp
 }
@@ -1294,6 +1298,8 @@ entity "ExchangeRate" as xr {
   +quote_asset: string
   +rate: uint64
   +rate_scale: uint32
+  +anchor_rate: uint64
+  +anchor_epoch: uint64
   +updated: timestamp
   +expires: timestamp
   +validity_duration: duration
@@ -1402,12 +1408,17 @@ entity "GlobalVariables" as gv {
   +vna_total_supply: number
   +twap_window: duration
   +vs_account_fee_period: duration
-  +vs_registration_deposit: number
-  +ecosystem_creation_deposit: number
+  +corporation_creation_fee: number
+  +ecosystem_creation_fee: number
+  +credential_schema_creation_fee: number
+  +digest_creation_fee: number
+  +vs_creation_fee: number
+  +gf_document_creation_fee: number
   +vid_rotation_max_transition: duration
   +network_gas_price: decimal
   ngf_acceptance_deadline: timestamp
   +gf_acceptance_grace_min: duration
+  +vpr_id: string
   +max_gas_per_msg_type: map<string, number>
 }
 
@@ -1519,7 +1530,9 @@ Clients MAY rely on `id` ordering as a deterministic cursor for keyset paginatio
 
 Several entities deviate from this convention and document their own key scheme explicitly: `Digest` (bytes PK on its `digest` content), `TrustDeposit` (single-field PK on `corporation_id`), `DelegateAuthorization` (composite PK on `(corporation_id, delegate)`), `ParticipationTrustDeposit` (composite PK on `(vs_id, schema_id, role)`), `Sponsorship` (composite PK on `(sponsor_corporation_id, sponsored_corporation_id)`), `VsAccountBudget` (single-field PK on `vs_id`), `FeeGrant` (composite PK on `(grantor_corporation_id, grantee)`), `EcosystemAcceptance` and `EcosystemBar` (composite PK on `(ecosystem_id, corporation_id)`), and `ExchangeRateAuthorization` (composite PK on `(xr_id, feeder)`). In every case the `(key)` annotation on a field marks the entity's primary key.
 
-**Indexes.** Besides primary keys, the VPR maintains only the lookups its checks need: `Corporation` by `policy_address` ([[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check), on every delegable message), `VerifiableService` by `vid` ([VID ownership](#vid-ownership)) and by `vs_account` ([[MOD-DE-MSG-5-2]](#mod-de-msg-5-2-set-vs-account-authorization-basic-checks)), and nothing on `Accreditation`: the current entries of a participation are listed on its [ParticipationTrustDeposit](#participationtrustdeposit) (`accreditation_ids`), which the sibling checks and the exchange guards read by key, and the deposits of a service entry are a key-prefix scan ([[MOD-AC-QRY-1]](#mod-ac-qry-1-list-accreditations)). Lookups that would need an index over a large entity are replaced by a few ids kept on the parent, as the root entries of a schema (`CredentialSchema.root_accreditation_ids`). Every other way of finding entries, by corporation, by schema, by validator, by state or by time, is a function of an [[ref: indexer]]. A query of this specification adds no state: it reads by primary key, by key prefix, by one of these three indexes or by a scan of an entity that stays small. Credential schemas are the one scanned entity ([[MOD-CS-QRY-1]](#mod-cs-qry-1-list-credential-schemas)): an ecosystem declares a few of them, where corporations, ecosystems and accreditations grow without bound. A secondary index entry costs as much state as the row it points to. Receipts are not state at all: an [[ref: exchange record]] ([CredentialIssuance](#credentialissuance), [CredentialPresentation](#credentialpresentation)) exists only as the event of its transaction. Composite primary keys serve the remaining lookups: `DelegateAuthorization` by (`corporation_id`, `delegate`), `EcosystemAcceptance` and `EcosystemBar` by (`ecosystem_id`, `corporation_id`), `FeeGrant` by (`grantor_corporation_id`, `grantee`), `Sponsorship` by (`sponsor_corporation_id`, `sponsored_corporation_id`), `ParticipationTrustDeposit` by (`vs_id`, `schema_id`, `role`), whose sanctions every guard reads by key. Entities that stay few, `Ecosystem`, `CredentialSchema` and `ExchangeRate` (looked up by its asset pair), are scanned by the checks that need them. `GovernanceFrameworkVersion` and `GovernanceFrameworkDocument` entries are found through their owner (`ecosystem_id`, `corporation_id`, or the list `GlobalVariables.network_governance_framework_versions`) and their version or language, a lookup an implementation realizes with a key prefixed by the owner. The expiry sweeps of `Accreditation` and `Digest` entries keep time-bucketed queues: schedules, not lookups.
+**Indexes.** Besides primary keys, the VPR maintains only the lookups its checks need: `Corporation` by `policy_address` ([[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check), on every delegable message), `VerifiableService` by identifier string, `vid` or `reserved_vid` ([VID ownership](#vid-ownership)) and by `vs_account` ([[MOD-DE-MSG-5-2]](#mod-de-msg-5-2-set-vs-account-authorization-basic-checks)), and nothing on `Accreditation`: the current entries of a participation are listed on its [ParticipationTrustDeposit](#participationtrustdeposit) (`accreditation_ids`), which the sibling checks and the exchange guards read by key, and the deposits of a service entry are a key-prefix scan ([[MOD-AC-QRY-1]](#mod-ac-qry-1-list-accreditations)). Lookups that would need an index over a large entity are replaced by a few ids kept on the parent, as the root entries of a schema (`CredentialSchema.root_accreditation_ids`). Every other way of finding entries, by corporation, by schema, by validator, by state or by time, is a function of an [[ref: indexer]]. A query of this specification adds no state and scans no entity: it reads by primary key, by key prefix or by one of these three indexes. A secondary index entry costs as much state as the row it points to. Receipts are not state at all: an [[ref: exchange record]] ([CredentialIssuance](#credentialissuance), [CredentialPresentation](#credentialpresentation)) exists only as the event of its transaction. Composite primary keys serve the remaining lookups: `DelegateAuthorization` by (`corporation_id`, `delegate`), `EcosystemAcceptance` and `EcosystemBar` by (`ecosystem_id`, `corporation_id`), `FeeGrant` by (`grantor_corporation_id`, `grantee`), `Sponsorship` by (`sponsor_corporation_id`, `sponsored_corporation_id`), `ParticipationTrustDeposit` by (`vs_id`, `schema_id`, `role`), whose sanctions every guard reads by key. Entities that stay few, `Ecosystem`, `CredentialSchema` and `ExchangeRate` (looked up by its asset pair), are scanned by the checks that need them. `GovernanceFrameworkVersion` and `GovernanceFrameworkDocument` entries are found through their owner (`ecosystem_id`, `corporation_id`, or the list `GlobalVariables.network_governance_framework_versions`) and their version or language, a lookup an implementation realizes with a key prefixed by the owner. The expiry sweeps of `Accreditation` and `Digest` entries keep time-bucketed queues: schedules, not lookups.
+
+**Renewing balances in queries.** The balance of an entry that renews by cycle is reset by the first check that follows the end of the cycle, not at the end of the cycle itself: `DelegateAuthorization` ([[AUTHZ-CHECK-1]](#authz-check-1-delegate-authorization-checks) step 2), `VsAccountBudget` ([[AUTHZ-CHECK-3]](#authz-check-3-vs-account-authorization-checks) step 5) and `Sponsorship` ([[FUND-CHECK-1]](#fund-check-1-debit)). A query that returns such an entry MUST return it as that check would leave it at the block time of the query: when the cycle has ended, `remaining_spend` is `spend_limit` and `expiration` is the end of the cycle that the check would open. The query writes nothing. A client thus never reads an exhausted balance and a past date for an account that can spend in full.
 
 **Events.** The VPR stores current state only: an entry that expires or is revoked is deleted, and no entity keeps its own history. History is read from the transactions and from the events they emit, which indexers keep. A method that creates, changes or deletes an entry MUST therefore emit an event that carries the key of each entry it wrote or deleted and every value it computed that its message does not carry (an id it assigned, a timestamp, an amount it converted or derived); the values the message carries are read from the transaction that carries it. A method executed through a proposal, of the group of a corporation or of the council, is the exception: the executing transaction carries the id of the proposal, not the message, so the event of the method MUST also carry the values of its parameters. The same holds for the operations that no message carries, the end-of-block deletions and the closing of an [[ref: epoch]]. A method called by another method emits its own event unless the event of its caller carries the same values. The methods state the events on whose content trust resolution or accounting depends: the content they list is a minimum, to which this rule adds. The running balances a message consumes (the `remaining_spend` of an authorization, of a budget, of a fee grant or of a sponsorship, and the reset of their cycles) are not entries in the sense of this rule: they follow from the transactions.
 
@@ -1527,19 +1540,20 @@ Several entities deviate from this convention and document their own key scheme 
 
 Every [[ref: VID]] known to the VPR is registered once, as a [VerifiableService](#verifiableservice) entry owned by a single `Corporation` (`VerifiableService.corporation_id`). The entities that bind an identifier, `Corporation` (`vs_id`), `Ecosystem` (`vs_id`) and `Accreditation` (`vs_id`), like `Digest` and `ParticipationTrustDeposit`, which key their rows by `vs_id`, never store the identifier string: they reference the entry, and MUST reference an entry owned by their own corporation (for a `Corporation`, by itself; an `Ecosystem` or an `Accreditation` stores no corporation of its own: the owner of the entry is its corporation). The **owner `Corporation`** of an identifier is therefore a total function given by the entry, and a `vs_id` reference is checked with a single lookup at every binding message: [[MOD-CO-MSG-2-2-1]](#mod-co-msg-2-2-1-update-corporation-basic-checks), [[MOD-ES-MSG-1-2-1]](#mod-es-msg-1-2-1-create-ecosystem-basic-checks) / [[MOD-ES-MSG-2-2-1]](#mod-es-msg-2-2-1-update-ecosystem-basic-checks), [[MOD-AC-MSG-1-2-1]](#mod-ac-msg-1-2-1-start-onboarding-basic-checks), [[MOD-AC-MSG-7-2-1]](#mod-ac-msg-7-2-1-create-root-accreditation-basic-checks) and [[MOD-AC-MSG-14-2-1]](#mod-ac-msg-14-2-1-self-create-accreditation-basic-checks).
 
-Uniqueness is enforced on the identifier string by [[MOD-VS-MSG-1]](#mod-vs-msg-1-register-verifiable-service), [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation) and [[MOD-VS-MSG-3]](#mod-vs-msg-3-rotate-verifiable-identifier): at any block height, a string is the current `vid` of at most one entry. The VPR stores only the current string. The former strings of an entry, and the [[ref: transition window]] during which each of them remains acceptable to trust resolution, are known from the events emitted at registration and rotation; indexers keep that history and apply the continuity rules of the [[ref: VT spec]]. An entry MAY be referenced by several `Ecosystem` and `Accreditation` entries of its owner and by the owner `Corporation` itself: one service, one identifier, many roles.
+Uniqueness is enforced on the identifier string wherever a string enters the registry, by [[MOD-VS-MSG-1]](#mod-vs-msg-1-register-verifiable-service), [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation) and [[MOD-VS-MSG-2]](#mod-vs-msg-2-update-verifiable-service): at any block height, a string is held by at most one entry, as its `vid` or as its `reserved_vid`, and one lookup from a string to the entry that holds it serves every check. A reserved identifier is held, not used: it is the string a rotation will give the entry, placed there before the proposal that rotates is submitted, so that the proposal discloses nothing another corporation could register first ([[MOD-VS-MSG-3]](#mod-vs-msg-3-rotate-verifiable-identifier)). The VPR stores only these two strings. The former strings of an entry, and the [[ref: transition window]] during which each of them remains acceptable to trust resolution, are known from the events emitted at registration and rotation; indexers keep that history and apply the continuity rules of the [[ref: VT spec]]. An entry MAY be referenced by several `Ecosystem` and `Accreditation` entries of its owner and by the owner `Corporation` itself: one service, one identifier, many roles.
 
 > Rationale: an identifier is attached to a single service and thus controlled by a single organization; two corporations claiming the same identifier anywhere in the registry is always an error or an attack. Registering the identifier once also gives off-chain consumers ([[ref: indexers]], [[ref: resolvers]], trust graphs) the owner function directly, lets a [[ref: VS]] exist in the registry before it holds any `Accreditation` entry, and makes identifier rotation ([[MOD-VS-MSG-3]](#mod-vs-msg-3-rotate-verifiable-identifier)) a change of one string instead of a re-creation of every entry that named it.
 
 ### VerifiableService
 
-A [[ref: verifiable service entry]] (`VerifiableService`) registers a [[ref: VID]] in the VPR: who owns it, which account its [[ref: VS]] signs with, and what that account may do. The registration fee is paid to the [[ref: distribution pool]] and never refunded. It is the single place where an identifier string is stored; `Corporation`, `Ecosystem` and `Accreditation` entries reference it by `vs_id`. An entry MAY exist with no `Accreditation` entry at all: a registered service is indexable and can request trust resolution ([[MOD-AC-MSG-15]](#mod-ac-msg-15-trigger-resolver)) before, or without ever, taking a role in an ecosystem.
+A [[ref: verifiable service entry]] (`VerifiableService`) registers a [[ref: VID]] in the VPR: who owns it, which account its [[ref: VS]] signs with, and what that account may do. Its [[ref: creation fee]] (`GlobalVariables.vs_creation_fee`) is paid at registration. It is the single place where an identifier string is stored; `Corporation`, `Ecosystem` and `Accreditation` entries reference it by `vs_id`. An entry MAY exist with no `Accreditation` entry at all: a registered service is indexable and can request trust resolution ([[MOD-AC-MSG-15]](#mod-ac-msg-15-trigger-resolver)) before, or without ever, taking a role in an ecosystem.
 
 `VerifiableService`:
 
 - `id` (uint64) (*mandatory*) (key): the id of this entry.
 - `corporation_id` (uint64) (*mandatory*): id of the [[ref: corporation]] that owns the identifier. Set at registration and never changed.
-- `vid` (string) (*mandatory*): the current identifier string. MUST be a URI conforming to [[spec-norm:RFC3986]], at most 512 characters. Globally unique among current `vid` values (see [VID ownership](#vid-ownership)). Changed only by [[MOD-VS-MSG-3]](#mod-vs-msg-3-rotate-verifiable-identifier), which emits the former value; the VPR does not keep former values.
+- `vid` (string) (*mandatory*): the current identifier string. MUST, in this version, be a DID as defined by the DID syntax of [[spec-norm:DID-CORE]] ([DID Syntax](https://www.w3.org/TR/did/#did-syntax)): `did:`, a method name and a method-specific identifier, with no path, no query and no fragment (a DID URL is not a DID). It is at most 512 characters, and its percent-encoded characters are written with upper-case hexadecimal digits, so that one DID has one spelling. Identifiers are compared as strings: an equivalence that only a DID method defines (the case of a domain name, for instance) is not resolved by the VPR, and a registration gives no standing by itself, since trust comes from the credentials the service presents ([[ref: VT spec]]). No other entry holds it, as its `vid` or as its `reserved_vid` (see [VID ownership](#vid-ownership)). Changed only by [[MOD-VS-MSG-3]](#mod-vs-msg-3-rotate-verifiable-identifier), which swaps it with `reserved_vid` and emits the former value.
+- `reserved_vid` (string) (*optional*): a second identifier string that the entry holds in reserve: the identifier its next rotation gives it, or the one its last rotation took from it. Same form as `vid`, and no other entry holds it, as its `vid` or as its `reserved_vid` (see [VID ownership](#vid-ownership)). It gives the entry no standing: the service is identified by `vid` alone, in every query and in trust resolution. Set, replaced or cleared by [[MOD-VS-MSG-2]](#mod-vs-msg-2-update-verifiable-service), which charges `GlobalVariables.vs_creation_fee` for a new one; swapped with `vid` by [[MOD-VS-MSG-3]](#mod-vs-msg-3-rotate-verifiable-identifier). Null when the entry reserves none.
 - `vs_account` (account) (*optional*): the [[ref: VS account]]: the account that the service identified by `vid` signs with, authorized to execute the entry's `msg_types` in the context of this entry and of every `Accreditation` entry that references it ([[AUTHZ-CHECK-3]](#authz-check-3-vs-account-authorization-checks)); null when none is set. One account MAY be the VS account of many entries of the same corporation; an entry has at most one.
 - `msg_types` ([MsgType](#msgtype)[]) (*optional*): the delegable message types `vs_account` is authorized to execute on behalf of the owner corporation in the context of this entry and of every `Accreditation` entry that references it ([[AUTHZ-CHECK-3]](#authz-check-3-vs-account-authorization-checks)). Permitted values: `RecordCredentialIssuance`, `RecordCredentialPresentation`, `ValidateOnboarding`, `StoreDigest`, `RevokeDigest`, `TriggerResolver`. Empty when the VS account is authorized for nothing. With `period` and `fee_spend_limit`, this is the VS account configuration of the entry: set with the VS account by [[MOD-VS-MSG-1]](#mod-vs-msg-1-register-verifiable-service), [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation) and [[MOD-VS-MSG-2]](#mod-vs-msg-2-update-verifiable-service), changed only when the corporation changes it. The role-specific checks of each message decide what the VS account can actually do with a given `Accreditation` entry. What an operation changes, the running budget, is kept apart in [VsAccountBudget](#vsaccountbudget), so that consuming it never rewrites the entry.
 - `period` (duration) (*optional*): length of the operation-budget cycle of the entry's [VsAccountBudget](#vsaccountbudget). Requires a budget. Does not apply to fees: the fee budget cycles on the network-wide `GlobalVariables.vs_account_fee_period`.
@@ -1556,9 +1570,9 @@ A `Corporation` is the VPR-level entity representing an authority that acts in t
 
 - `id` (uint64) (*mandatory*) (key): the id of the Corporation.
 - `policy_address` (account) (*mandatory*): the on-chain account that signs on behalf of this Corporation. MUST be **globally unique** across all `Corporation` entries (1:1): at any block height, no two `Corporation` entries MAY share the same `policy_address`. (The group policy account of the corporation's [[ref: group]], created by [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation) or at genesis.)
-- `vs_id` (uint64) (*mandatory*): id of the [VerifiableService](#verifiableservice) entry of the Corporation's own identifier. The referenced entry MUST be owned by this Corporation (`VerifiableService.corporation_id` = `id`), which makes it unique across `Corporation` entries, since only the owner may reference an entry. Set at creation by [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation), which registers the entry in the same transaction, and changed by [[MOD-CO-MSG-2]](#mod-co-msg-2-update-corporation). The identifier string itself is `VerifiableService.vid`; it is rotated through [[MOD-VS-MSG-3]](#mod-vs-msg-3-rotate-verifiable-identifier) (see [VID ownership](#vid-ownership)).
+- `vs_id` (uint64) (*optional*): id of the [VerifiableService](#verifiableservice) entry of the Corporation's own identifier; null while the Corporation has named none. The referenced entry MUST be owned by this Corporation (`VerifiableService.corporation_id` = `id`), which makes it unique across `Corporation` entries, since only the owner may reference an entry. Set at creation by [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation) when it is given an identifier, which it then registers in the same transaction, and set or changed afterwards by [[MOD-CO-MSG-2]](#mod-co-msg-2-update-corporation): a Corporation MAY be created before the service that will carry its identifier exists. The identifier string itself is `VerifiableService.vid`; it is rotated through [[MOD-VS-MSG-3]](#mod-vs-msg-3-rotate-verifiable-identifier) (see [VID ownership](#vid-ownership)).
 - `created` (timestamp) (*mandatory*): timestamp this Corporation has been created.
-- `language` (string) (*mandatory*): primary language tag ([BCP 47](https://www.rfc-editor.org/info/bcp47)) of this Corporation.
+- `language` (string(17)) (*mandatory*): primary language tag ([BCP 47](https://www.rfc-editor.org/info/bcp47)) of this Corporation.
 - `active_version` (int) (*mandatory*): active [[ref: CGF]] version.
 - `accepted_ngf_version` (int) (*mandatory*): the version of the [[ref: NGF]] this Corporation accepted: the version in force at its creation ([[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation)), then every version it accepted through [[MOD-GF-MSG-3]](#mod-gf-msg-3-accept-governance-framework-version) with `network` true. Read by [[GF-CHECK-1]](#gf-check-1-network-governance-framework-acceptance).
 - `acceptance_deadline` (timestamp) (*optional*): end of the grace period opened by the last activation of a [[ref: CGF]] version ([[MOD-GF-MSG-2]](#mod-gf-msg-2-increase-active-governance-framework-version)), during which the delegates of this Corporation that accepted a former version keep using their authorization ([[GF-CHECK-2]](#gf-check-2-corporation-governance-framework-acceptance-by-a-delegate)); null until the first activation after creation.
@@ -1574,7 +1588,7 @@ A `Corporation` is the VPR-level entity representing an authority that acts in t
 - `vs_id` (uint64) (*mandatory*): id of the [VerifiableService](#verifiableservice) entry of the ecosystem's identifier. The referenced entry MUST be owned by the corporation that creates or updates the entry. MAY be shared with other `Ecosystem` entries of the same corporation (a single identifier MAY be the identifier of several ecosystems); the `Ecosystem` identity is its `id`. Set by [[MOD-ES-MSG-1]](#mod-es-msg-1-create-ecosystem) and changed by [[MOD-ES-MSG-2]](#mod-es-msg-2-update-ecosystem); the identifier string is rotated through [[MOD-VS-MSG-3]](#mod-vs-msg-3-rotate-verifiable-identifier). The corporation of an ecosystem is not stored: for an entry `ecosystem`, `ecosystem.corporation_id` denotes `VerifiableService[ecosystem.vs_id].corporation_id` throughout this specification (one lookup).
 - `created` (timestamp) (*mandatory*): timestamp this Ecosystem has been created.
 - `archived` (boolean) (*mandatory*): whether this Ecosystem is archived. Initialized to `false` at creation by [[MOD-ES-MSG-1-3]](#mod-es-msg-1-3-create-ecosystem-execution) and toggled by [[MOD-ES-MSG-3]](#mod-es-msg-3-archive-ecosystem). MUST never be null. Archiving is informational: it hides the entry from listings filtered by `only_active`, and no message refuses an archived ecosystem.
-- `language` (string) (*mandatory*): primary language tag ([BCP 47](https://www.rfc-editor.org/info/bcp47)) of this ecosystem.
+- `language` (string(17)) (*mandatory*): primary language tag ([BCP 47](https://www.rfc-editor.org/info/bcp47)) of this ecosystem.
 - `active_version` (int): (*mandatory*) active governance framework version.
 - `acceptance_deadline` (timestamp) (*optional*): end of the grace period opened by the last activation of an [[ref: EGF]] version ([[MOD-GF-MSG-2]](#mod-gf-msg-2-increase-active-governance-framework-version)), during which the corporations that accepted a former version keep acting in the ecosystem ([[GF-CHECK-3]](#gf-check-3-ecosystem-governance-framework-acceptance)); null until the first activation after creation.
 
@@ -1600,8 +1614,8 @@ A `GovernanceFrameworkVersion` represents a single version of an [[ref: EGF]], o
 - `id` (uint64) (*mandatory*) (key): the id of the GFD.
 - `gfv_id` (uint64) (*mandatory*): the id of the `GovernanceFrameworkVersion` entry.
 - `created` (timestamp) (*mandatory*): timestamp this GovernanceFrameworkDocument has been created.
-- `language` (string) (*mandatory*): primary language tag ([BCP 47](https://www.rfc-editor.org/info/bcp47)) of this governance framework document.
-- `url` (string) (*mandatory*): URL where the document is published.
+- `language` (string(17)) (*mandatory*): primary language tag ([BCP 47](https://www.rfc-editor.org/info/bcp47)) of this governance framework document.
+- `url` (string(512)) (*mandatory*): URL where the document is published.
 - `digest_sri` (string) (*mandatory*): digest_sri of the document.
 
 ### EcosystemAcceptance
@@ -1667,17 +1681,17 @@ An `EcosystemAcceptance` records the [[ref: governance framework acceptance]] of
 - `onboarding_deposit` (number) (*mandatory*): current action deposit-bound amount, in [[ref: native denom]], **held in the escrow account** while the onboarding process is PENDING. No trust units are minted and nothing is routed to the [[ref: distribution pool]] while PENDING: upon completion (VALIDATED), this amount is converted to trust units (minted to the applicant's [ParticipationTrustDeposit](#participationtrustdeposit) entry under native-denom pricing, where the validator's deposit-bound portion comes out of `onboarding_fees`; split between the applicant's and the validator's entries under the other pricing cases, [[MOD-AC-MSG-3-3]](#mod-ac-msg-3-3-validate-onboarding-execution)) and the [[ref: native denom]] is routed to the [[ref: distribution pool]]; upon cancellation, it is refunded as-is from escrow.
 - `onboarding_funding_account` (account) (*optional*): the account that funded the escrowed `onboarding_fees` and `onboarding_deposit` of the current onboarding process (the [[ref: funding account]] selected by [[FUND-CHECK-1]](#fund-check-1-debit) at [[MOD-AC-MSG-1]](#mod-ac-msg-1-start-onboarding) or [[MOD-AC-MSG-2]](#mod-ac-msg-2-renew-onboarding)); the escrow is refunded to this account by [[MOD-AC-MSG-6]](#mod-ac-msg-6-withdraw-onboarding-request). Null while nothing is escrowed.
 - `onboarding_summary_digest` (bytes) (*optional*): an optional digest, set by the [[ref: validator]], of a summary of the information, proofs... provided by the [[ref: applicant]]; computed with the `digest_algorithm` of the schema, given in SRI form at the API and stored as the decoded 48 or 64 bytes.
-- `issuance_fee_discount`: (number) (*mandatory*): default to 0 (no discount). Maximum 1 (100% discount). Can be set to an ISSUER_GRANTOR or ISSUER `Accreditation` entry (if GRANTOR_ONBOARDING_PROCESS mode) or to an ISSUER `Accreditation` entry (ECOSYSTEM_ONBOARDING_PROCESS mode) to reduce (or void) calculated issuance fees for the subtree of `Accreditation` entries. Note: this should generally not be used because it reduces or void commission of all related ecosystem participants.
-- `verification_fee_discount`: (number) (*mandatory*): default to 0 (no discount). Maximum 1 (100% discount). Can be set to a VERIFIER_GRANTOR or VERIFIER `Accreditation` entry (if GRANTOR_ONBOARDING_PROCESS mode) and/or to a VERIFIER `Accreditation` entry (ECOSYSTEM_ONBOARDING_PROCESS mode) to reduce (or void) calculated fees for the subtree of `Accreditation` entries. Note: this should generally not be used because it reduces or void commission of all related ecosystem participants.
+- `issuance_fee_discount`: (number) (*mandatory*): default to 0 (no discount). Maximum 1 (100% discount). On an ISSUER entry, the share of the issuance fees of every beneficiary that this issuer does not pay ([[MOD-AC-MSG-17]](#mod-ac-msg-17-settle-exchange-fees)). On an ISSUER_GRANTOR entry, the highest discount this grantor may give to an issuer it validates ([[MOD-AC-MSG-3]](#mod-ac-msg-3-validate-onboarding)): it reduces nothing by itself. 0 on any other entry. Note: this should generally not be used because it reduces or void commission of all related ecosystem participants.
+- `verification_fee_discount`: (number) (*mandatory*): default to 0 (no discount). Maximum 1 (100% discount). On a VERIFIER entry, the share of the verification fees of every beneficiary that this verifier does not pay ([[MOD-AC-MSG-17]](#mod-ac-msg-17-settle-exchange-fees)). On a VERIFIER_GRANTOR entry, the highest discount this grantor may give to a verifier it validates ([[MOD-AC-MSG-3]](#mod-ac-msg-3-validate-onboarding)): it reduces nothing by itself. 0 on any other entry. Note: this should generally not be used because it reduces or void commission of all related ecosystem participants.
 - `vua_reward_rate` (decimal) (*optional*): on an `ISSUER` entry of a User Agent schema, the rate of the reward the vendor claims on the trust fees of the exchanges its Verifiable User Agents take part in ([[MOD-AC-MSG-17]](#mod-ac-msg-17-settle-exchange-fees)), between 0 and `GlobalVariables.vua_reward_rate`; null means the global rate. Declared by the applicant at [[MOD-AC-MSG-1]](#mod-ac-msg-1-start-onboarding) like its fees, fixed for the life of the entry (a renewal keeps it); ignored on any entry that is never referenced as `vua_issuer_accreditation_id`.
 
-**Expiry.** At the end of every block, the accreditation module deletes every entry whose `onboarding_state` is VALIDATED and whose `effective_until` is not null and not later than the block time (implementations keep an expiry queue, bucketed by time, written whenever `effective_until` is set or changed), removes its id from its [ParticipationTrustDeposit](#participationtrustdeposit) and, for a root entry, from `CredentialSchema.root_accreditation_ids`, deletes that deposit if it is now empty, and emits an event for each. An entry whose `onboarding_state` is PENDING (a renewal in progress) is not swept: it ends at validation, with its new `effective_until`, or at cancellation, which deletes it at once if its window has already ended.
+**Expiry.** At the end of every block, the accreditation module deletes every entry whose `onboarding_state` is VALIDATED and whose `effective_until` is not null and not later than the block time (implementations keep an expiry queue, bucketed by time, written whenever `effective_until` is set or changed), removes its id from its [ParticipationTrustDeposit](#participationtrustdeposit) and, for a root entry, from `CredentialSchema.root_accreditation_ids`, deletes that deposit if it is now empty, and emits an event for each. An entry whose `onboarding_state` is PENDING (a renewal in progress) is not swept: while its window is open it is validated, with its new `effective_until`; once its window has ended it can no longer be validated nor extended, and its applicant withdraws the request ([[MOD-AC-MSG-6]](#mod-ac-msg-6-withdraw-onboarding-request)), which deletes it at once. The window of an entry therefore never covers a period in which the entry was not effective.
 
 > Note: the account that signs for an `Accreditation` entry is `VerifiableService[vs_id].vs_account`, and its authorization settings (message types, spend limits, operation-budget cycle, fee grant) are the entry's own `msg_types`, `period` and `fee_spend_limit`, with its [VsAccountBudget](#vsaccountbudget). An `Accreditation` entry carries no VS account configuration of its own. See [[MOD-DE-MSG-5]](#mod-de-msg-5-set-vs-account-authorization) and [[AUTHZ-CHECK-3]](#authz-check-3-vs-account-authorization-checks).
 
 ### ParticipationTrustDeposit
 
-A `ParticipationTrustDeposit` is the part of a corporation's single [[ref: trust deposit]] attributed to a **participation**: a service entry, a schema and a role; the corporation is the owner of the service entry. Every `Accreditation` entry of that participation, successive or concurrent, uses the same deposit: the trust units minted on its onboarding, on its validations as a validator and on its exchanges accrue here, the ecosystem slashes here ([[MOD-AC-MSG-12]](#mod-ac-msg-12-slash-participation-trust-deposit)), and a party acting under an OPEN or CREDENTIAL mode without any entry has a deposit all the same, created by its first mint. The deposit outlives its entries and is the lasting record of a slash: an ecosystem slash revokes the participation's validated entries, leaves a debt until repaid and, when the ecosystem so decides, excludes the participation until the ecosystem lifts it; the participation is [[ref: barred]] meanwhile.
+A `ParticipationTrustDeposit` is the part of a corporation's single [[ref: trust deposit]] attributed to a **participation**: a service entry, a schema and a role; the corporation is the owner of the service entry. Every `Accreditation` entry of that participation, successive or concurrent, uses the same deposit: the trust units minted on its onboarding, on its validations as a validator and on its exchanges accrue here, the ecosystem slashes here ([[MOD-AC-MSG-12]](#mod-ac-msg-12-slash-participation-trust-deposit)), and a party acting under an OPEN or CREDENTIAL mode without any entry has a deposit all the same, created by its first mint. The deposit outlives its entries and is the lasting record of a slash: an ecosystem slash revokes validated entries of the participation (all of them, or those of the branch of the validator that slashes, [[MOD-AC-MSG-12]](#mod-ac-msg-12-slash-participation-trust-deposit)), leaves a debt until repaid and, when the ecosystem so decides, excludes the participation until the ecosystem lifts it; the participation is [[ref: barred]] meanwhile.
 
 `ParticipationTrustDeposit`:
 
@@ -1844,7 +1858,7 @@ A `Sponsorship` records the agreement of a [[ref: sponsor]] corporation to fund 
 - `sponsor_corporation_id` (uint64) (*mandatory*) (key): id of the [[ref: corporation]] that pays; with `sponsored_corporation_id`, forms the composite key. Its `policy_address` is the [[ref: funding account]] of the sponsored corporation while the sponsorship is active.
 - `sponsored_corporation_id` (uint64) (*mandatory*) (key): id of the [[ref: corporation]] whose fund movements are paid; with `sponsor_corporation_id`, forms the composite key. MUST differ from `sponsor_corporation_id`.
 - `msg_types` ([MsgType](#msgtype)[]) (*optional*): the paying message types covered by this sponsorship, among those of [[MOD-AC-MSG-1]](#mod-ac-msg-1-start-onboarding), [[MOD-AC-MSG-2]](#mod-ac-msg-2-renew-onboarding), [[MOD-AC-MSG-10]](#mod-ac-msg-10-record-credential-issuance), [[MOD-AC-MSG-16]](#mod-ac-msg-16-record-credential-presentation), [[MOD-TD-MSG-6]](#mod-td-msg-6-repay-slash), [[MOD-VS-MSG-1]](#mod-vs-msg-1-register-verifiable-service) and [[MOD-ES-MSG-1]](#mod-es-msg-1-create-ecosystem). Absent means all of them.
-- `spend_limit` (DenomAmount[]) (*optional*): maximum amount the sponsor pays, per cycle, for the operation fund movements of the sponsored corporation (escrows, exchange payments, Verifiable User Agent rewards, slash repayments, registration and ecosystem creation fees). Network fees are not counted here (see `covers_fees`).
+- `spend_limit` (DenomAmount[]) (*optional*): maximum amount the sponsor pays, per cycle, for the operation fund movements of the sponsored corporation (escrows, exchange payments, Verifiable User Agent rewards, slash repayments, [[ref: creation fees]]). Network fees are not counted here (see `covers_fees`).
 - `remaining_spend` (DenomAmount[]) (*conditional*): runtime balance for `spend_limit`. Present iff `spend_limit` is set. Initialized to `spend_limit`. Decremented per matching `denom` by each debit paid by the sponsor ([[FUND-CHECK-1]](#fund-check-1-debit)). Reset to `spend_limit` when the current cycle ends (see `expiration` and `period` below).
 - `expiration` (timestamp) (*optional*): window boundary, with the same semantics as `DelegateAuthorization.expiration`: absolute end of the sponsorship when `period` is unset; end of the current cycle when `period` is set (`remaining_spend` is reset and `expiration` advanced by `period`; the sponsorship auto-renews until revoked).
 - `period` (duration) (*optional*): reset period for `spend_limit`. If set, `spend_limit` and `expiration` MUST also be set.
@@ -1877,7 +1891,9 @@ Represents an on-chain exchange rate between two assets.
 - `quote_asset_type` (PricingAssetType) (*mandatory*): Type of the quote asset.
 - `quote_asset` (string) (*mandatory*): Identifier of the quote asset.
 - `rate` (uint64) (*mandatory*): fixed-point integer representing the exchange rate from base asset to quote asset, in base units of both (the ISO-4217 minor unit for FIAT, the base denomination for COIN): one base unit of `base_asset` is worth `rate` / 10^`rate_scale` base units of `quote_asset`.
-- `rate_scale` (uint32) (*mandatory*): Number of decimal digits used to scale rate.
+- `rate_scale` (uint32) (*mandatory*): Number of decimal digits used to scale rate. Chosen at creation and changed only by [[MOD-XR-MSG-7]](#mod-xr-msg-7-rescale-exchange-rate), which keeps the value of the rate.
+- `anchor_rate` (uint64) (*mandatory*): the value of `rate` at the start of the [[ref: epoch]] numbered `anchor_epoch`, at the same `rate_scale`: the reference against which the circuit breaker of [[MOD-XR-MSG-2]](#mod-xr-msg-2-update-exchange-rate) bounds every update of that epoch (`ExchangeRateAuthorization.max_deviation_bps`). Equal to `rate` at creation; the first update of each later epoch sets it to the rate it replaces.
+- `anchor_epoch` (uint64) (*mandatory*): the number of the [[ref: epoch]] ([Trust Unit Index](#trust-unit-index)) at whose start `rate` had the value `anchor_rate`: the epoch of the creation, then the epoch of the last update that moved the anchor.
 - `validity_duration` (duration) (*mandatory*): when updated, set `expires` to block time plus `validity_duration`.
 - `updated` (timestamp) (*mandatory*): Timestamp of the last exchange rate update.
 - `expires` (timestamp) (*mandatory*): Timestamp after which the exchange rate is considered invalid.
@@ -1894,8 +1910,8 @@ Exchange rates are a *protocol-level oracle*: they are consumed by [[MOD-XR-QRY-
 - `xr_id` (uint64) (*mandatory*) (key): id of the `ExchangeRate` this authorization applies to. Together with `feeder`, forms the composite key.
 - `feeder` (account) (*mandatory*) (key): account authorized to execute [[MOD-XR-MSG-2]](#mod-xr-msg-2-update-exchange-rate) on `xr_id`. Together with `xr_id`, forms the composite key.
 - `expiration` (timestamp) (*mandatory*): authorization end-of-life. When `now() >= expiration`, the authorization is dead and [[MOD-XR-MSG-2]](#mod-xr-msg-2-update-exchange-rate) MUST be rejected.
-- `min_interval` (duration) (*optional*): anti-spam guard. If set, two successive successful [[MOD-XR-MSG-2]](#mod-xr-msg-2-update-exchange-rate) calls on the `ExchangeRate` entry, whoever pushed the previous value, MUST be separated by at least `min_interval` (measured on `xr.updated`).
-- `max_deviation_bps` (uint32) (*conditional*): circuit breaker, expressed in basis points (1 bps = 0.01%). MUST be set on every authorization of the [[XRG]](#xrg-genesis-exchange-rate) entry, the rate every fee and every mint depends on; optional on the others. If set, [[MOD-XR-MSG-2]](#mod-xr-msg-2-update-exchange-rate) MUST be rejected if the relative change between the new `rate` and the current `xr.rate` exceeds `max_deviation_bps / 10000`. A larger move requires a fresh [[ref: governance proposal]] (an updated authorization with a wider `max_deviation_bps`, [[MOD-XR-MSG-4]](#mod-xr-msg-4-grant-exchange-rate-authorization)).
+- `min_interval` (duration) (*conditional*): pace of the updates. MUST be set on every authorization of the [[XRG]](#xrg-genesis-exchange-rate) entry; optional on the others. If set, two successive successful [[MOD-XR-MSG-2]](#mod-xr-msg-2-update-exchange-rate) calls on the `ExchangeRate` entry, whoever pushed the previous value, MUST be separated by at least `min_interval` (measured on `xr.updated`). Since it is strictly positive and measured in block time, a block carries at most one update by an authorization that sets it: on the genesis entry, a rate cannot be moved and moved back within a block.
+- `max_deviation_bps` (uint32) (*conditional*): circuit breaker, expressed in basis points (1 bps = 0.01%). MUST be set on every authorization of the [[XRG]](#xrg-genesis-exchange-rate) entry, the rate every fee and every mint depends on; optional on the others. If set, [[MOD-XR-MSG-2]](#mod-xr-msg-2-update-exchange-rate) MUST be rejected if the new `rate` is more than (1 + `max_deviation_bps` / 10000) times the rate at the start of the current [[ref: epoch]] (`ExchangeRate.anchor_rate`), or less than that rate divided by the same factor. The bound is the same in both directions (at 10000, the rate can at most double or halve), and it is on the move of the rate within an epoch, however many updates the epoch counts. A market move larger than the bound is followed over successive epochs, each epoch starting from the rate the previous one ended with. A larger move within an epoch requires a fresh [[ref: governance proposal]] (an updated authorization with a wider `max_deviation_bps`, [[MOD-XR-MSG-4]](#mod-xr-msg-4-grant-exchange-rate-authorization)).
 
 ### GlobalVariables
 
@@ -1903,10 +1919,19 @@ Exchange rates are a *protocol-level oracle*: they are consumed by [[MOD-XR-QRY-
 
 Amounts in [[ref: main fiat currency]] below are in its minor units ([[ref: main fiat currency]]).
 
-Each group below is owned by the module whose Update Module Parameters message changes it: Credential Schema by [[MOD-CS-MSG-4]](#mod-cs-msg-4-update-module-parameters); Accreditation by [[MOD-AC-MSG-11]](#mod-ac-msg-11-update-accreditation-module-parameters); Trust Deposit and Trust Unit Index, Native denom and Network fees by [[MOD-TD-MSG-4]](#mod-td-msg-4-update-module-parameters); Distribution by [[MOD-DS-MSG-1]](#mod-ds-msg-1-update-module-parameters); Exchange Rate by [[MOD-XR-MSG-6]](#mod-xr-msg-6-update-module-parameters); Delegation and Verifiable Service by [[MOD-VS-MSG-4]](#mod-vs-msg-4-update-module-parameters). The Network governance group is set at genesis and maintained by the Governance Framework module; no Update Module Parameters message changes it. The Governance Framework group is changed by [[MOD-GF-MSG-5]](#mod-gf-msg-5-update-module-parameters). The immutable parameters, `main_fiat_currency`, `tu_peg_value_genesis`, `epoch_length`, `vna_total_supply` and `council_account`, are refused by every Update Module Parameters message. The Corporation and Ecosystem modules own no parameter group: their Update Module Parameters messages ([[MOD-CO-MSG-3]](#mod-co-msg-3-update-module-parameters), [[MOD-ES-MSG-4]](#mod-es-msg-4-update-module-parameters)) abort on any key and their List Module Parameters queries return an empty set, until a parameter is assigned to them.
+Each group below is owned by the module whose Update Module Parameters message changes it: Credential Schema by [[MOD-CS-MSG-4]](#mod-cs-msg-4-update-module-parameters); Accreditation by [[MOD-AC-MSG-11]](#mod-ac-msg-11-update-accreditation-module-parameters); Trust Deposit and Trust Unit Index, Native denom and Network fees by [[MOD-TD-MSG-4]](#mod-td-msg-4-update-module-parameters); Distribution by [[MOD-DS-MSG-1]](#mod-ds-msg-1-update-module-parameters); Exchange Rate by [[MOD-XR-MSG-6]](#mod-xr-msg-6-update-module-parameters); Delegation by [[MOD-DE-MSG-12]](#mod-de-msg-12-update-module-parameters); Digests by [[MOD-DI-MSG-3]](#mod-di-msg-3-update-module-parameters); Verifiable Service by [[MOD-VS-MSG-4]](#mod-vs-msg-4-update-module-parameters); Corporation by [[MOD-CO-MSG-3]](#mod-co-msg-3-update-module-parameters); Ecosystem by [[MOD-ES-MSG-4]](#mod-es-msg-4-update-module-parameters). The Network governance group is set at genesis and maintained by the Governance Framework module; no Update Module Parameters message changes it. The Governance Framework group is changed by [[MOD-GF-MSG-5]](#mod-gf-msg-5-update-module-parameters). The immutable parameters, `main_fiat_currency`, `tu_peg_value_genesis`, `epoch_length`, `vna_total_supply`, `council_account` and `vpr_id`, are refused by every Update Module Parameters message. Every `*_creation_fee` below is a [[ref: creation fee]].
+
+**Corporation:**
+
+- `corporation_creation_fee` (number) (*mandatory*): [[ref: creation fee]] of a `Corporation` entry, paid by the signer of [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation), the only account that exists before the corporation does.
+
+**Ecosystem:**
+
+- `ecosystem_creation_fee` (number) (*mandatory*): [[ref: creation fee]] of an `Ecosystem` entry, paid by its controller at creation ([[MOD-ES-MSG-1]](#mod-es-msg-1-create-ecosystem)).
 
 **Credential Schema:**
 
+- `credential_schema_creation_fee` (number) (*mandatory*): [[ref: creation fee]] of a `CredentialSchema` entry, paid by the corporation that controls its ecosystem at creation ([[MOD-CS-MSG-1]](#mod-cs-msg-1-create-credential-schema)).
 - `credential_schema_schema_max_size` (number) (*mandatory*): maximum size of the `json_schema` string attribute of a `CredentialSchema`.
 - `credential_schema_issuer_grantor_accreditation_validity_period_max_days` (number) (*mandatory*): maximum number of days an issuer grantor `Accreditation` entry can be valid for.
 - `credential_schema_verifier_grantor_accreditation_validity_period_max_days` (number) (*mandatory*): maximum number of days a verifier grantor `Accreditation` entry can be valid for.
@@ -1935,7 +1960,7 @@ Each group below is owned by the module whose Update Module Parameters message c
 - `validator_min_uptime` (decimal) (*mandatory*): signed-block ratio below which the epoch payment is zero. Example value: 0.90.
 - `council_budget` (decimal) (*mandatory*): council treasury budget per [[ref: epoch]], in [[ref: main fiat currency]]. Set and reviewed by the council through [[ref: governance proposals]].
 - `foundation_budget` (decimal) (*mandatory*): foundation treasury budget per [[ref: epoch]], in [[ref: main fiat currency]]. Set and reviewed by the council through [[ref: governance proposals]].
-- `foundation_account` (account) (*mandatory*): the account the foundation treasury budget is paid to ([[DIST-1]](#dist-1-epoch-payout-order)). Set at genesis, changed by [[ref: governance proposal]] ([[MOD-DS-MSG-1]](#mod-ds-msg-1-update-module-parameters)).
+- `foundation_account` (account) (*mandatory*): the account the foundation treasury budget is paid to ([[DIST-1]](#dist-1-epoch-payout-order)). Set at genesis, changed by [[ref: governance proposal]] ([[MOD-DS-MSG-1]](#mod-ds-msg-1-update-module-parameters)). It is an account that can receive native denom and spend it: it MUST NOT be the [[ref: distribution pool]] account, nor an account of a module of the chain from which no message can move funds ([[MOD-DS-MSG-1]](#mod-ds-msg-1-update-module-parameters)).
 - `vna_holder_max_yield_rate` (decimal) (*mandatory*): yearly cap on the fee-funded yield paid to [[ref: bonded tokens]], expressed as a fraction of the bonded amount. No oracle needed. Converted to a per-epoch cap by linear pro-rata, × `epoch_length` / 365 days ([[DIST-1]](#dist-1-epoch-payout-order)).
 - `unbonding_period` (duration) (*mandatory*): exit delay for [[ref: bonded tokens]]. Default value: 28 days.
 - `bonding_enabled` (boolean) (*mandatory*): whether item 4 of [[DIST-1]](#dist-1-epoch-payout-order), the yield to [[ref: bonded tokens]], is active. False at genesis; set to true by [[ref: governance proposal]] only once the bonding mechanism of [[DIST-2]](#dist-2-bonding) is specified and implemented and legal counsel has reviewed the yield. While false, bonding is not available and the pool remainder after the budgets is burned in full.
@@ -1952,10 +1977,13 @@ Each group below is owned by the module whose Update Module Parameters message c
 
 - `vs_account_fee_period` (duration) (*mandatory*): network-wide cycle length of the VS account fee allowance (see [[MOD-DE-MSG-5-5]](#mod-de-msg-5-5-adjust-vs-account-fee-allowance)): each entry's `fee_spend_limit` is a budget contribution per `vs_account_fee_period`. Default value: 1 day. Adjustable by [[ref: governance proposal]] ([[MOD-VS-MSG-4]](#mod-vs-msg-4-update-module-parameters)); a change applies to the allowances granted or adjusted afterwards.
 
+**Digests:**
+
+- `digest_creation_fee` (number) (*mandatory*): [[ref: creation fee]] of a `Digest` entry stored directly ([[MOD-DI-MSG-1]](#mod-di-msg-1-store-digest) sent as a message), paid by the corporation that stores it. A digest stored by an issuance transaction ([[MOD-AC-MSG-10]](#mod-ac-msg-10-record-credential-issuance)) does not pay it.
+
 **Verifiable Service:**
 
-- `vs_registration_deposit` (number) (*mandatory*): non-refundable amount, in [[ref: main fiat currency]] and paid in [[ref: native denom]] at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)) to the [[ref: distribution pool]], once per `VerifiableService` entry at registration ([[MOD-VS-MSG-1]](#mod-vs-msg-1-register-verifiable-service), [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation)). A state fee against registration spam, not a proof of control; never refunded.
-- `ecosystem_creation_deposit` (number) (*mandatory*): non-refundable amount, in [[ref: main fiat currency]] and paid in [[ref: native denom]] at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)) to the [[ref: distribution pool]], once per `Ecosystem` entry at creation ([[MOD-ES-MSG-1]](#mod-es-msg-1-create-ecosystem)). Same nature as `vs_registration_deposit`.
+- `vs_creation_fee` (number) (*mandatory*): [[ref: creation fee]] of a `VerifiableService` entry, paid once at its registration ([[MOD-VS-MSG-1]](#mod-vs-msg-1-register-verifiable-service), and [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation) when it registers an identifier), and of a reserved identifier, paid when [[MOD-VS-MSG-2]](#mod-vs-msg-2-update-verifiable-service) sets one. It prices the holding of an identifier and is not a proof of control.
 - `vid_rotation_max_transition` (duration) (*mandatory*): maximum, and default, transition window of an identifier rotation ([[MOD-VS-MSG-3]](#mod-vs-msg-3-rotate-verifiable-identifier)) and of an ecosystem's move to another service entry ([[MOD-ES-MSG-2]](#mod-es-msg-2-update-ecosystem)).
 
 **Network fees:**
@@ -1965,6 +1993,7 @@ Each group below is owned by the module whose Update Module Parameters message c
 
 **Network governance:**
 
+- `vpr_id` (string(32)) (*mandatory*): the identifier of this [[ref: VPR]], from which the identifiers of its credential schemas are built (`vpr:verana:<vpr id>:cs:<id>`, [[MOD-CS-MSG-1]](#mod-cs-msg-1-create-credential-schema)). Lower-case letters, digits and hyphens, starting with a letter, at most 32 characters. Set at the first genesis of the chain, to the chain id of that genesis without its revision number (`vna-mainnet` for a chain that starts as `vna-mainnet-1`), and immutable: a chain restarted under another chain id keeps it, so that no schema identifier ever changes.
 - `council_account` (account) (*mandatory*): the group policy account of the [[ref: council]] ([GOV-1](#network-governance)); set at genesis, immutable.
 - `network_governance_framework_versions` (uint64[]) (*mandatory*): the ids of the `GovernanceFrameworkVersion` entries of the [[ref: NGF]], in version order, a few ids ever: the version in force is the last one whose `active_since` is set, a draft in preparation is a last one with `active_since` null ([[MOD-GF-MSG-1]](#mod-gf-msg-1-add-governance-framework-document), [[MOD-GF-MSG-2]](#mod-gf-msg-2-increase-active-governance-framework-version)). Set at genesis ([[NGG]](#ngg-genesis-network-governance-framework)).
 - `ngf_acceptance_deadline` (timestamp) (*optional*): end of the grace period opened by the last activation of an [[ref: NGF]] version ([[MOD-GF-MSG-2]](#mod-gf-msg-2-increase-active-governance-framework-version) through a [[ref: governance proposal]]), during which the corporations that accepted a former version keep acting ([[GF-CHECK-1]](#gf-check-1-network-governance-framework-acceptance)); null at genesis.
@@ -1972,15 +2001,16 @@ Each group below is owned by the module whose Update Module Parameters message c
 **Governance Framework:**
 
 - `gf_acceptance_grace_min` (duration) (*mandatory*): the minimum grace period an activation of a governance framework version MUST give to the parties bound by it, whatever the framework ([[MOD-GF-MSG-2]](#mod-gf-msg-2-increase-active-governance-framework-version)); no maximum.
+- `gf_document_creation_fee` (number) (*mandatory*): [[ref: creation fee]] of a `GovernanceFrameworkDocument` entry, paid for every document: one added by [[MOD-GF-MSG-1]](#mod-gf-msg-1-add-governance-framework-document), the network's own included, and the first document that [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation) and [[MOD-ES-MSG-1]](#mod-es-msg-1-create-ecosystem) create.
 
 ## Network Governance
 
 A [[ref: VPR]] is governed by its [[ref: council]], a group of [[ref: corporations]]. This section is normative.
 
 - [GOV-1] **The council is a group of corporations.** The [[ref: council]] is an x/group of the chain whose members are [[ref: corporations]]: each member address MUST be the `policy_address` of a `Corporation` entry, and a membership update that would add any other address MUST be rejected. Its group policy account is the [[ref: council account]], `GlobalVariables.council_account`, set at genesis and immutable: the members and the decision policy change, the account does not. Realization: the group module's membership messages that target the council group (`MsgUpdateGroupMembers`, `MsgLeaveGroup`) are intercepted by the VPR: every member address MUST resolve to a `Corporation` through the index of [[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check), and a member leaves only by council decision ([GOV-4](#network-governance)); the council account is the admin of the council group and of its policy, as a corporation's policy account is of its own group.
-- [GOV-2] **Every network-level decision is a council decision.** The [[ref: council account]] is the sole authority of every message this specification reserves to a [[ref: governance proposal]]: the Update Module Parameters message of every module, [[MOD-TD-MSG-5]](#mod-td-msg-5-slash-trust-deposit), [[MOD-TD-MSG-8]](#mod-td-msg-8-set-corporation-exclusion), the network path of [[MOD-GF-MSG-1]](#mod-gf-msg-1-add-governance-framework-document) and [[MOD-GF-MSG-2]](#mod-gf-msg-2-increase-active-governance-framework-version), [[MOD-XR-MSG-1]](#mod-xr-msg-1-create-exchange-rate), [[MOD-XR-MSG-3]](#mod-xr-msg-3-set-exchange-rate-state), [[MOD-XR-MSG-4]](#mod-xr-msg-4-grant-exchange-rate-authorization) and [[MOD-XR-MSG-5]](#mod-xr-msg-5-revoke-exchange-rate-authorization). It is also the authority of everything the chain's own modules reserve to a governance authority: software upgrades, consensus and module parameters, and the rules of the validator set. A VPR MUST NOT submit any of these to a vote weighted by bonded or held tokens: holding or bonding tokens confers no governance right, as holding a trust deposit confers none; who validates is itself a council decision under the [[ref: NGF]].
-- [GOV-3] **Proposals and votes.** A [[ref: governance proposal]] is a proposal of the council group carrying the messages to execute, submitted by a member corporation. A vote is cast by a member corporation and signed by its `policy_address`: the corporation decides its vote under its own decision policy first, then casts it. The proposal passes when the council's decision policy is met (threshold or percentage, quorum, voting period) and its messages are executed by the [[ref: council account]] in one [[ref: transaction]]; a message that fails aborts the execution.
-- [GOV-4] **Membership and policy.** Adding or removing a member and changing the decision policy are council decisions. The criteria to sit on the council, the terms, the quorum and the majorities are stated by the [[ref: NGF]]; this specification requires only that every member be a corporation. The NGF SHOULD state what becomes of the seat of a corporation that is [[ref: barred]]; the VPR does not remove it by itself.
+- [GOV-2] **Every network-level decision is a council decision.** The [[ref: council account]] is the sole authority of every message this specification reserves to a [[ref: governance proposal]]: the Update Module Parameters message of every module, [[MOD-TD-MSG-5]](#mod-td-msg-5-slash-trust-deposit), [[MOD-TD-MSG-8]](#mod-td-msg-8-set-corporation-exclusion), the network path of [[MOD-GF-MSG-1]](#mod-gf-msg-1-add-governance-framework-document) and [[MOD-GF-MSG-2]](#mod-gf-msg-2-increase-active-governance-framework-version), [[MOD-XR-MSG-1]](#mod-xr-msg-1-create-exchange-rate), [[MOD-XR-MSG-3]](#mod-xr-msg-3-set-exchange-rate-state), [[MOD-XR-MSG-4]](#mod-xr-msg-4-grant-exchange-rate-authorization), [[MOD-XR-MSG-5]](#mod-xr-msg-5-revoke-exchange-rate-authorization) and [[MOD-XR-MSG-7]](#mod-xr-msg-7-rescale-exchange-rate). It is also the authority of everything the chain's own modules reserve to a governance authority: software upgrades, consensus and module parameters, and the rules of the validator set. A VPR MUST NOT submit any of these to a vote weighted by bonded or held tokens: holding or bonding tokens confers no governance right, as holding a trust deposit confers none; who validates is itself a council decision under the [[ref: NGF]].
+- [GOV-3] **Proposals and votes.** A [[ref: governance proposal]] is a proposal of the council group carrying the messages to execute, submitted by a member corporation. A vote is cast by a member corporation and signed by its `policy_address`: the corporation decides its vote under its own decision policy first, then casts it. No other account votes or proposes in its name: a vote or a proposal made for a member corporation under an authorization of another module is rejected ([Signers](#signers)). The proposal passes when the council's decision policy is met (threshold or percentage, quorum, voting period) and its messages are executed by the [[ref: council account]] in one [[ref: transaction]]; a message that fails aborts the execution, and the proposal is then final: its messages MUST NOT be executed again, and the council takes the decision again through a new proposal and a new vote. The same rule applies to the proposals of every corporation ([Corporation Module](#corporation-module)).
+- [GOV-4] **Membership and policy.** Adding or removing a member and changing the decision policy are council decisions. The criteria to sit on the council, the terms, the quorum and the majorities are stated by the [[ref: NGF]]; this specification requires only that every member be a corporation. The NGF SHOULD state what becomes of the seat of a corporation that is [[ref: barred]], or that has not accepted the version in force of the NGF once its grace period has ended: the VPR neither removes the seat nor withholds its vote by itself ([[GF-CHECK-1]](#gf-check-1-network-governance-framework-acceptance) applies to the messages of the VPR modules, not to the proposals and votes of the council).
 - [GOV-5] **Genesis.** The genesis state MUST contain the council group with at least three member corporations (`Corporation` entries created at genesis) and its decision policy, and `GlobalVariables.council_account` MUST be its policy account ([GCO](#gco-genesis-council)).
 - [GOV-6] **Ecosystems and corporations.** The same mechanism applies one level down: the [[ref: EGA]] of an ecosystem is its controller corporation, which decides through its own group, and a corporation's own acts are decided by its members under its decision policy ([Corporation](#corporation)). Nothing in an ecosystem's governance goes through the council.
 
@@ -2022,6 +2052,7 @@ It is entirely up to the `corporation` to decide **which accounts may execute wh
 
 - Authorizations are granted to individual `account`s through corporation-level proposals (a Cosmos SDK group proposal, the `policy_address` being a group policy account) or by a delegate that holds the `GrantDelegateAuthorization` authorization ([[MOD-DE-MSG-3]](#mod-de-msg-3-grant-delegate-authorization)).
 - Authorizations MAY include an optional `spend_limit` and an optional `expiration` date.
+- A `spend_limit` bounds what the delegate's own messages debit. It does not bound what an account appointed by the delegate spends: a delegate that holds `GrantDelegateAuthorization` appoints other delegates ([[MOD-DE-MSG-3]](#mod-de-msg-3-grant-delegate-authorization)), and one that holds `RegisterVerifiableService` or `UpdateVerifiableService` appoints VS accounts and sets their budgets ([[MOD-VS-MSG-1]](#mod-vs-msg-1-register-verifiable-service)). Granting these message types is a decision of the corporation about whom it trusts with its funds.
 
 #### Not Delegable Module Messages
 
@@ -2038,6 +2069,12 @@ Some module messages can be executed **only through a VPR council [[ref: governa
 
 These messages are executable only by the [[ref: council account]], through a proposal of the council group ([GOV-2](#network-governance), [GOV-3](#network-governance)); they are not delegable, and no other account, delegate or corporation, can execute them. Their signer field is `signer`, as in every other message, and it MUST be `GlobalVariables.council_account`.
 
+#### Signers
+
+The account named in the `signer` field of a VPR message MUST itself be a signer of the transaction that carries the message. The only exception is a policy account that executes a passed proposal of its own group: the `policy_address` of a corporation for the proposals of its group, and the [[ref: council account]] for those of the council. No other dispatch is accepted: a VPR message carried by an `x/authz` `MsgExec`, or by any other message through which an account acts in the name of another, MUST be rejected. A delegate therefore cannot pass its authorization on: an account acts for a corporation only under a `DelegateAuthorization` of its own, with the acceptance and the limits that go with it ([[AUTHZ-CHECK-1]](#authz-check-1-delegate-authorization-checks)), or as the VS account of an entry.
+
+A policy account acts only through the proposals of its own group. An `x/authz` grant whose granter is the `policy_address` of a corporation or the [[ref: council account]] MUST be rejected, and so MUST any message executed in the name of such an account otherwise than by a passed proposal of its group. This holds for every VPR message, the non-delegable ones included, and for the messages of the group module: a member corporation casts its vote in the council, and submits a proposal to it, only by a proposal of its own group ([GOV-3](#network-governance)). A corporation that wants an account to act for it grants that account a `DelegateAuthorization`; no other form of delegation exists.
+
 #### Fee Grants
 
 A `corporation` MAY allow its delegates and VS accounts to pay **network transaction fees** using the `corporation`’s funds.
@@ -2052,7 +2089,7 @@ Every fee-granted transaction pays the required fee of [[NET-FEE-2]](#net-fee-2-
 
 A `corporation` MAY be funded by another `corporation`, its [[ref: sponsor]]. The sponsor declares the budget it is willing to pay ([[MOD-DE-MSG-10]](#mod-de-msg-10-grant-sponsorship)); the sponsored corporation elects that sponsor ([[MOD-CO-MSG-4]](#mod-co-msg-4-set-sponsor)); either side can end the arrangement at any time ([[MOD-DE-MSG-11]](#mod-de-msg-11-revoke-sponsorship), or [[MOD-CO-MSG-4]](#mod-co-msg-4-set-sponsor) with a null sponsor). Both the grant and the election are treasury decisions and are executed through corporation proposals only; revocation is delegable.
 
-While a sponsorship is active, every fund movement a VPR method performs for the sponsored corporation (escrow funding, exchange payments and Verifiable User Agent rewards, slash repayment, registration and creation fees, fee receipts; an escrow refund returns to the account that funded it, [[FUND-CHECK-2]](#fund-check-2-credit)) is performed on its [[ref: funding account]], resolved by [[FUND-CHECK]](#fund-check-funding-account-resolution) at execution time, and the sponsored corporation's `policy_address` never needs to hold [[ref: native denom]]. The sponsorship changes **who pays**, nothing else:
+While a sponsorship is active, every fund movement a VPR method performs for the sponsored corporation (escrow funding, exchange payments and Verifiable User Agent rewards, slash repayment, [[ref: creation fees]], fee receipts; an escrow refund returns to the account that funded it, [[FUND-CHECK-2]](#fund-check-2-credit)) is performed on its [[ref: funding account]], resolved by [[FUND-CHECK]](#fund-check-funding-account-resolution) at execution time, and the sponsored corporation's `policy_address` never needs to hold [[ref: native denom]]. The sponsorship changes **who pays**, nothing else:
 
 - trust units are minted to the sponsored corporation, which keeps its trust score, its slash debts and its bars ([[ref: barred]]);
 - `Accreditation` entries, `DelegateAuthorization` and `FeeGrant` entries, the VS account configuration of `VerifiableService` entries, and their spend limits, are untouched: the sponsor adds a payer in front of the corporation's own account and never widens what a delegate may do;
@@ -2083,7 +2120,7 @@ If the transaction fees are paid by the `corporation` account (via fee grant) in
 
 > Realization: this check is performed by the corporation's `x/feegrant` allowance during standard transaction-fee processing (see the [Delegation Module](#delegation-module) note), not by the VPR message handler. The allowance enforces steps 1–3 below — existence + message-type filter (step 1), cycle reset (step 2), and sufficiency (step 3) — and the fee-deduction path performs the debit from the corporation's account, or from its sponsor's under the sponsored-fees rule of the [Delegation Module](#delegation-module). Steps 1–3 therefore specify the behaviour the allowance MUST realize, not separate handler logic; `fg.remaining_spend` reflects the allowance's running balance (see the [FeeGrant](#feegrant) entity). The same fee-processing step enforces the per-message gas cap of [[NET-FEE-3]](#net-fee-3-gas-cap-for-fee-granted-transactions) and deducts the required fee of [[NET-FEE-2]](#net-fee-2-required-fee).
 
-1. A `FeeGrant` `fg` MUST exist where `fg.grantor_corporation_id` = `co.id` (where `co` is the `Corporation` entry resolved from the message's `corporation` account by [[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check)), `fg.grantee` = `signer`, and `fg.msg_types` includes the current message type.
+1. A `FeeGrant` `fg` MUST exist where `fg.grantor_corporation_id` = `co.id` (where `co` is the `Corporation` entry resolved from the message's `corporation` account by [[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check)), `fg.grantee` = `signer`, and `fg.msg_types` includes the current message type. That the fee granter is the corporation of the message, which an allowance cannot see, is enforced at fee processing by the rule "A corporation pays only for its own messages" of the [Delegation Module](#delegation-module).
 2. If `fg.expiration` is set:
    - if `fg.period` is set and `now() >= fg.expiration`:
      - if `fg.spend_limit` is set, set `fg.remaining_spend := fg.spend_limit`.
@@ -2128,7 +2165,7 @@ A `Corporation` entry `co` MUST exist whose `co.policy_address` equals the messa
 
 > Exception: this check MUST NOT be applied for [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation), whose explicit purpose is to register a new `Corporation` and bind a `policy_address` to it. Uniqueness holds there by construction: the group policy account is created by the method itself, so no `Corporation` entry can reference it yet.
 
-This check applies to every message executed for a corporation (it carries a `corporation` account, or its `signer` is the corporation's own account): through [[AUTHZ-CHECK]](#authz-check-common-authorization-and-fee-grant-checks) for a delegable message executed by a delegate or by a VS account, and directly for a non-delegable message and for a group-proposal path, whose checks name it. As a result, every such message requires the message's `corporation` account to be the `policy_address` of a registered `Corporation`. Once `co` is resolved, this check MUST also run [[GF-CHECK-1]](#gf-check-1-network-governance-framework-acceptance) on `co`, except for [[MOD-GF-MSG-3]](#mod-gf-msg-3-accept-governance-framework-version) with `network` true, which renews the acceptance: no path, delegate or proposal, reaches a corporation's acts without the network governance framework gate.
+This check applies to every message of a VPR module executed for a corporation (it carries a `corporation` account, or its `signer` is the corporation's own account): through [[AUTHZ-CHECK]](#authz-check-common-authorization-and-fee-grant-checks) for a delegable message executed by a delegate or by a VS account, and directly for a non-delegable message and for a group-proposal path, whose checks name it. As a result, every such message requires the message's `corporation` account to be the `policy_address` of a registered `Corporation`. Once `co` is resolved, this check MUST also run [[GF-CHECK-1]](#gf-check-1-network-governance-framework-acceptance) on `co`, except for [[MOD-GF-MSG-3]](#mod-gf-msg-3-accept-governance-framework-version) with `network` true, which renews the acceptance: no path, delegate or proposal, reaches an act of a corporation in a VPR module without the network governance framework gate.
 
 #### [GF-CHECK] Governance Framework Acceptance Checks
 
@@ -2136,7 +2173,7 @@ A party acts under a [[ref: governance framework]] only after recording its [[re
 
 ##### [GF-CHECK-1] Network governance framework acceptance
 
-Applies to every message executed for a corporation, delegable or not (it carries a `corporation` account, or its `signer` is the corporation's own account), except [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation), which records the acceptance, and [[MOD-GF-MSG-3]](#mod-gf-msg-3-accept-governance-framework-version) with `network` true, which renews it; it is evaluated by [[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check), after the resolution of the `Corporation` entry `co`, on every path that resolves it. Let `ngf` be the version in force of the [[ref: NGF]] (the last entry of `GlobalVariables.network_governance_framework_versions` whose `active_since` is set).
+Applies to every message executed for a corporation, delegable or not (it carries a `corporation` account, or its `signer` is the corporation's own account), except [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation), which records the acceptance, and [[MOD-GF-MSG-3]](#mod-gf-msg-3-accept-governance-framework-version) with `network` true, which renews it; it is evaluated by [[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check), after the resolution of the `Corporation` entry `co`, on every path that resolves it. It applies to the messages of the VPR modules only. The messages of the group module are outside it, the proposals and votes of the council included ([GOV-3](#network-governance)): a member corporation that has not accepted the version in force still votes, and what becomes of its seat is for the [[ref: NGF]] to state ([GOV-4](#network-governance)); to create an ecosystem, register a service or execute any other VPR message, it accepts the version in force like every corporation. Let `ngf` be the version in force of the [[ref: NGF]] (the last entry of `GlobalVariables.network_governance_framework_versions` whose `active_since` is set).
 
 1. The check passes when `co.accepted_ngf_version` = `ngf.version`.
 2. Else it passes when `GlobalVariables.ngf_acceptance_deadline` is not null and `now` < `GlobalVariables.ngf_acceptance_deadline` (the grace period of the version in force).
@@ -2254,7 +2291,6 @@ As a result, `accountABC` is authorized to:
 |                                | Update a Credential Schema              |      N/A (Tx)                     | Msg    | [[MOD-CS-MSG-2]](#mod-cs-msg-2-update-credential-schema)   |corporation (group proposal) OR corporation + delegate |
 |                                | Archive Credential Schema               |       N/A (Tx)                      | Msg    | [[MOD-CS-MSG-3]](#mod-cs-msg-3-archive-credential-schema)   |corporation (group proposal) OR corporation + delegate |
 |                                | Update CS Module Parameters             |       N/A (Tx)                      | Msg    | [[MOD-CS-MSG-4]](#mod-cs-msg-4-update-module-parameters)   |[[ref: governance proposal]] |
-|                                | List Credential Schemas                 | /cs/v1/list                 | Query  | [[MOD-CS-QRY-1]](#mod-cs-qry-1-list-credential-schemas)   |N/A  |
 |                                | Get a Credential Schema                 | /cs/v1/get                  | Query  | [[MOD-CS-QRY-2]](#mod-cs-qry-2-get-credential-schema)   |N/A  |
 |                                | Render JSON Schema                      | /cs/v1/js/{id}               | Query  | [[MOD-CS-QRY-3]](#mod-cs-qry-3-render-json-schema)   |N/A  |
 |                                | List CS Module Parameters               | /cs/v1/params                 | Query  | [[MOD-CS-QRY-4]](#mod-cs-qry-4-list-module-parameters)   |N/A  |
@@ -2301,14 +2337,19 @@ As a result, `accountABC` is authorized to:
 |             | Get Delegate Authorization                | /de/v1/authz/get | Query  | [[MOD-DE-QRY-3]](#mod-de-qry-3-get-delegate-authorization)   |N/A |
 |             | Get Sponsorship                           | /de/v1/sponsorship/get | Query  | [[MOD-DE-QRY-5]](#mod-de-qry-5-get-sponsorship)   |N/A |
 |             | List Sponsorships                         | /de/v1/sponsorship/list | Query  | [[MOD-DE-QRY-6]](#mod-de-qry-6-list-sponsorships)   |N/A |
+|             | Update Delegation Module Parameters       | N/A (Tx) | Msg  | [[MOD-DE-MSG-12]](#mod-de-msg-12-update-module-parameters)   |[[ref: governance proposal]] |
+|             | List Delegation Module Parameters         | /de/v1/params | Query  | [[MOD-DE-QRY-7]](#mod-de-qry-7-list-module-parameters)   |N/A |
 | Digests  | Store Digest         |   N/A (Tx) | Msg  | [[MOD-DI-MSG-1]](#mod-di-msg-1-store-digest)   |corporation (group proposal) OR corporation + delegate OR corporation + vs_account of the entry OR module call|
 |          | Revoke Digest        |   N/A (Tx) | Msg  | [[MOD-DI-MSG-2]](#mod-di-msg-2-revoke-digest)   |corporation (group proposal) OR corporation + delegate of the owner, of an active ancestor or of the schema's ecosystem (DelegateAuthorization), or vs_account of the anchoring entry or of an active ancestor |
 |          | Get Digest           | /di/v1/get | Query  | [[MOD-DI-QRY-1]](#mod-di-qry-1-get-digest)   |N/A |
+|          | Update Digests Module Parameters | N/A (Tx) | Msg  | [[MOD-DI-MSG-3]](#mod-di-msg-3-update-module-parameters)   |[[ref: governance proposal]] |
+|          | List Digests Module Parameters   | /di/v1/params | Query  | [[MOD-DI-QRY-2]](#mod-di-qry-2-list-module-parameters)   |N/A |
 | Exchange Rate     | Create Exchange Rate              | N/A (Tx)                         | Msg    | [[MOD-XR-MSG-1]](#mod-xr-msg-1-create-exchange-rate)   | [[ref: governance proposal]]|
 |                   | Update Exchange Rate              | N/A (Tx)                         | Msg    | [[MOD-XR-MSG-2]](#mod-xr-msg-2-update-exchange-rate)   | feeder |
 |                   | Set Exchange Rate State           | N/A (Tx)                         | Msg    | [[MOD-XR-MSG-3]](#mod-xr-msg-3-set-exchange-rate-state)   |[[ref: governance proposal]]|
 |                   | Grant Exchange Rate Authorization |     N/A (Tx)                     | Msg    | [[MOD-XR-MSG-4]](#mod-xr-msg-4-grant-exchange-rate-authorization)   |[[ref: governance proposal]]|
 |                   | Revoke Exchange Rate Authorization|     N/A (Tx)                     | Msg    | [[MOD-XR-MSG-5]](#mod-xr-msg-5-revoke-exchange-rate-authorization)   |[[ref: governance proposal]]|
+|                   | Rescale Exchange Rate             | N/A (Tx)                         | Msg    | [[MOD-XR-MSG-7]](#mod-xr-msg-7-rescale-exchange-rate)   |[[ref: governance proposal]]|
 |                   | Get Exchange Rate                 | /xr/v1/get                  | Query  | [[MOD-XR-QRY-1]](#mod-xr-qry-1-get-exchange-rate)   |N/A |
 |                   | Get Price               | /xr/v1/price                 | Query  | [[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)   |N/A |
 |                   | Update XR Module Parameters       | N/A (Tx)                         | Msg    | [[MOD-XR-MSG-6]](#mod-xr-msg-6-update-module-parameters)   | [[ref: governance proposal]] |
@@ -2329,11 +2370,11 @@ Any method failure in the precondition/basic checks SHOULD lead to a CLI ERROR /
 
 This module manages [[ref: corporation]] entries — the VPR-level entity that references the verifiable service entry of its identifier and carries a governance framework and lifecycle attributes, and is anchored on-chain by a `policy_address` account that signs on its behalf. A `Corporation` entry MUST exist before its `policy_address` can be named as the `corporation` of any other VPR message, or execute one through a passed proposal, and before its `id` can be referenced as `corporation_id` (see [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation)).
 
-**Group lifecycle operations:** Membership management (adding/removing members), proposal submission, voting, and proposal execution are handled directly via the Cosmos SDK `x/group` module. VPR does not wrap these operations (except for the membership messages of the council group, [GOV-1](#network-governance)). Implementations MUST refer to the `x/group` specification for `MsgUpdateGroupMembers`, `MsgSubmitProposal`, `MsgVote`, `MsgWithdrawProposal`, and `MsgExec`. Discovery queries (`GroupsByMember`, `ProposalsByGroupPolicy`, `VotesByProposal`) from `x/group` apply directly. Because `group_policy_as_admin` is always `true` (see [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation)), the group policy address is the admin of the group — not the account that created it. Therefore all group lifecycle operations, including member updates, MUST go through the group's own proposal and voting process (`MsgSubmitProposal` → `MsgVote` → `MsgExec`); no account can bypass this by calling group admin messages directly.
+**Group lifecycle operations:** Membership management (adding/removing members), proposal submission, voting, and proposal execution are handled directly via the Cosmos SDK `x/group` module. VPR does not wrap these operations (except for the membership messages of the council group, [GOV-1](#network-governance)). Implementations MUST refer to the `x/group` specification for `MsgUpdateGroupMembers`, `MsgSubmitProposal`, `MsgVote`, `MsgWithdrawProposal`, and `MsgExec`. One rule departs from it, for the group of every corporation as for the council ([GOV-3](#network-governance)): a proposal whose execution failed is final. Its messages MUST NOT be executed again, by any account, and the group decides again through a new proposal and a new vote. A decision is thus never applied after its vote in a situation its voters did not see, as would be a slash that failed for want of a deposit, or a payment that failed for want of funds and was made since through another proposal. Discovery queries (`GroupsByMember`, `ProposalsByGroupPolicy`, `VotesByProposal`) from `x/group` apply directly. Because `group_policy_as_admin` is always `true` (see [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation)), the group policy address is the admin of the group — not the account that created it. Therefore all group lifecycle operations, including member updates, MUST go through the group's own proposal and voting process (`MsgSubmitProposal` → `MsgVote` → `MsgExec`); no account can bypass this by calling group admin messages directly. This holds for the life of the corporation: the admin of a corporation's group and of its group policy MUST remain its `policy_address`, and `MsgUpdateGroupAdmin` and `MsgUpdateGroupPolicyAdmin` that target the group or the policy of a corporation MUST be rejected on whatever path they arrive, a proposal of that group included, as they are for the council group ([GOV-1](#network-governance)). A corporation that wants one person to decide gives its group a single member, or a decision policy that one member meets; it does not place itself under an account outside its own decisions. A member MAY leave a group (`MsgLeaveGroup`) as the group module allows; a corporation whose group has no member left, or whose members have lost their keys, can no longer act, and nothing in this specification restores it.
 
 #### [MOD-CO-MSG-1] Create Corporation
 
-Any [[ref: account]] CAN execute this method to atomically create a new on-chain `policy_address` account (a Cosmos SDK [[ref: group]] policy account) register a `Corporation` VPR entry bound to it, and register the Corporation's own identifier as a [VerifiableService](#verifiableservice) entry owned by the new Corporation, in a single [[ref: transaction]]. This eliminates any window between policy-address creation and VPR registration, ensuring [[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check) can never observe an unregistered `policy_address`.
+Any [[ref: account]] CAN execute this method to atomically create a new on-chain `policy_address` account (a Cosmos SDK [[ref: group]] policy account) register a `Corporation` VPR entry bound to it and, when an identifier is given, register it as a [VerifiableService](#verifiableservice) entry owned by the new Corporation, in a single [[ref: transaction]]. This eliminates any window between policy-address creation and VPR registration, ensuring [[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check) can never observe an unregistered `policy_address`. The identifier is optional: a service cannot be deployed before the corporation it belongs to is known, so a Corporation whose service does not exist yet is created without one, registers the entry once the service has its identifier ([[MOD-VS-MSG-1]](#mod-vs-msg-1-register-verifiable-service)) and names it as its own ([[MOD-CO-MSG-2]](#mod-co-msg-2-update-corporation)).
 
 There is no special "admin" role required to create a corporation: the signer is just the [[ref: account]] that submits the transaction, and that account holds no ongoing privileges over the resulting Corporation, group, or group policy.
 
@@ -2348,16 +2389,16 @@ An [[ref: account]] that would like to create a new [[ref: corporation]] MUST ca
 - `decision_policy` (DecisionPolicy): (*mandatory*) the decision policy for the group policy. MUST be either a `ThresholdDecisionPolicy` (minimum weighted sum of YES votes) or a `PercentageDecisionPolicy` (minimum percentage of total weight).
 
 > `group_policy_as_admin` is not a caller parameter — it is always set to `true` by the implementation. The group policy address becomes the admin of both the group and the group policy immediately upon creation; the `signer` account retains no admin rights thereafter.
-- `vid` (string) (*mandatory*): the [[ref: VID]] of the Corporation, registered as a `VerifiableService` entry owned by the new Corporation.
-- `vs_account` (account) (*optional*): the account that the service identified by `vid` signs with, stored on the registered entry (see [VerifiableService](#verifiableservice)). Null when no software acts for the corporation's identifier, the common case for a legal entity known by its DID that operates through its group policy and delegates; such an entry cannot run exchanges.
-- `language` (string) (*mandatory*): primary language tag ([BCP 47](https://www.rfc-editor.org/info/bcp47)) of this Corporation.
-- `doc_url` (string) (*mandatory*): URL where the v1 [[ref: CGF]] document is published.
+- `vid` (string) (*optional*): the [[ref: VID]] of the Corporation, registered as a `VerifiableService` entry owned by the new Corporation. When absent, no entry is registered and the Corporation has no identifier of its own until [[MOD-CO-MSG-2]](#mod-co-msg-2-update-corporation) names one.
+- `vs_account` (account) (*optional*): the account that the service identified by `vid` signs with, stored on the registered entry (see [VerifiableService](#verifiableservice)). Null when no software acts for the corporation's identifier, the common case for a legal entity known by its DID that operates through its group policy and delegates; such an entry cannot run exchanges. MUST be absent when `vid` is absent.
+- `language` (string(17)) (*mandatory*): primary language tag ([BCP 47](https://www.rfc-editor.org/info/bcp47)) of this Corporation.
+- `doc_url` (string(512)) (*mandatory*): URL where the v1 [[ref: CGF]] document is published.
 - `doc_digest_sri` (string) (*mandatory*): digest_sri of the v1 [[ref: CGF]] document.
 - `ngf_version` (int) (*mandatory*): the version of the [[ref: NGF]] the new Corporation accepts: creating the Corporation is its [[ref: governance framework acceptance]] of the network's rules, stated explicitly. MUST be the version in force.
 
 Provided document MUST be of the same language as the primary `language` of the Corporation.
 
-The following VS Account Authorization parameters are **optional** and collectively define the initial VS account configuration of the registered entry: its `msg_types`, `period` and `fee_spend_limit`, and its operation budget ([VsAccountBudget](#vsaccountbudget)) when `vs_account_spend_limit` is given. Presence of `vs_account_msg_types` is the trigger for the whole group, budget included, and implies that `vs_account` is provided: no configuration, and no budget, can be set without an account to apply it to. If `vs_account_msg_types` is not provided, no other parameter of the group MAY be, `msg_types` stays empty and the entry has no VS Account Authorization until [[MOD-VS-MSG-2]](#mod-vs-msg-2-update-verifiable-service) sets one.
+The following VS Account Authorization parameters are **optional** and collectively define the initial VS account configuration of the registered entry: its `msg_types`, `period` and `fee_spend_limit`, and its operation budget ([VsAccountBudget](#vsaccountbudget)) when `vs_account_spend_limit` is given. Presence of `vs_account_msg_types` is the trigger for the whole group, budget included, and implies that `vs_account` is provided: no configuration, and no budget, can be set without an account to apply it to. If `vs_account_msg_types` is not provided, no other parameter of the group MAY be, `msg_types` stays empty and the entry has no VS Account Authorization until [[MOD-VS-MSG-2]](#mod-vs-msg-2-update-verifiable-service) sets one. They MUST be absent when `vid` is absent.
 
 - `vs_account_msg_types[]` ([MsgType](#msgtype)[]) (*optional*): list of VPR delegable message types `vs_account` is authorized to execute on behalf of the new Corporation in the context of the entry, among `RecordCredentialIssuance`, `RecordCredentialPresentation`, `ValidateOnboarding`, `StoreDigest`, `RevokeDigest` and `TriggerResolver`. If provided, `vs_account` MUST be specified.
 - `vs_account_spend_limit` (DenomAmount[]) (*optional*): maximum amount of funds `vs_account` is allowed to spend in the context of the entry as a direct consequence of executing authorized messages.
@@ -2375,18 +2416,19 @@ If any of these precondition checks fail, method MUST abort.
 - `signer` (account): (Signer) signature must be verified. No further restriction — any [[ref: account]] MAY be the signer.
 - `members`: MUST contain at least one entry. Each entry's `address` MUST be a valid account address. Each entry's `weight` MUST be a non-zero decimal string representing a positive number (e.g. `"1"`, `"10"`).
 - `decision_policy`: MUST be a valid `ThresholdDecisionPolicy` or `PercentageDecisionPolicy`.
-- `vid` (string) (*mandatory*): MUST be a URI conforming to [[spec-norm:RFC3986]], at most 512 characters.
-- `vid` MUST NOT be the current `vid` of any existing `VerifiableService` entry; else method MUST abort ([VID ownership](#vid-ownership)).
+- `vid` (string) (*optional*): if provided, MUST have the form of an identifier ([VerifiableService](#verifiableservice), `vid`): in this version, a DID of at most 512 characters, not a DID URL; else abort.
+- `vid`, if provided, MUST be neither the `vid` nor the `reserved_vid` of any existing `VerifiableService` entry; else method MUST abort ([VID ownership](#vid-ownership)).
+- if `vid` is not provided, `vs_account` and every `vs_account_*` parameter MUST be absent, else abort: there is no entry to configure.
 - VS Account Authorization parameters: if any of `vs_account_*` parameters is provided, `vs_account_msg_types` MUST also be provided and `vs_account` MUST NOT be null, else abort. If `vs_account_msg_types` is provided, it MUST be a non-empty list of the permitted message types of `VerifiableService.msg_types`; if `vs_account_fee_spend_limit` is provided, every amount MUST be strictly positive; if `vs_account_period` is provided, `vs_account_spend_limit` MUST be provided.
 - `vs_account`, if provided: no `VerifiableService` entry owned by another corporation MAY have it as its `vs_account` (a VS account cannot serve several corporations); else abort ([[MOD-DE-MSG-5-2]](#mod-de-msg-5-2-set-vs-account-authorization-basic-checks)).
-- `language` (string(17)) (*mandatory*): MUST be a language tag ([BCP 47](https://www.rfc-editor.org/info/bcp47)).
-- `doc_url` (string) (*mandatory*): MUST be a valid URL.
-- `doc_digest_sri` (string) (*mandatory*): MUST be a valid digest_sri as specified in [integrity of related resources spec](https://www.w3.org/TR/vc-data-model-2.0/#integrity-of-related-resources). Example: `sha384-GOp0dicJ4ufacOQxQfQojCyGoC7RJClOzqb23pJubmG2z3cqD/73j1+3kYNSrxUP`.
+- `language` (string(17)) (*mandatory*): MUST be a language tag ([BCP 47](https://www.rfc-editor.org/info/bcp47)) of at most 17 characters.
+- `doc_url` (string(512)) (*mandatory*): MUST be an absolute URI conforming to [[spec-norm:RFC3986]], of at most 512 characters, whose scheme is `https` or `ipfs`. It contains no space, nor any other character that RFC 3986 requires to be percent-encoded.
+- `doc_digest_sri` (string) (*mandatory*): MUST be a digest in the form `<algorithm>-<value>` of the [integrity of related resources spec](https://www.w3.org/TR/vc-data-model-2.0/#integrity-of-related-resources): exactly one digest, with no option and no second digest, whose algorithm is `sha384` or `sha512` and whose value is the base64 encoding, with padding, of 48 bytes for `sha384` and of 64 bytes for `sha512`. Example: `sha384-GOp0dicJ4ufacOQxQfQojCyGoC7RJClOzqb23pJubmG2z3cqD/73j1+3kYNSrxUP`.
 - `ngf_version` (int) (*mandatory*): MUST equal the `version` of the [[ref: NGF]] entry in force (the last entry of `GlobalVariables.network_governance_framework_versions` whose `active_since` is set), else abort: a corporation is created under the rules in force, a grace period notwithstanding.
 
 ###### [MOD-CO-MSG-1-2-2] Create Corporation fee checks
 
-Fee payer MUST have the required [[ref: estimated transaction fees]] in its [[ref: account]], and `signer` MUST have an available balance of at least the [[ref: native denom]] value of `GlobalVariables.vs_registration_deposit` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)): the registration deposit of the Corporation's identifier is paid by `signer`, the only account that exists before the Corporation does. The exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a deposit is not priced with a stale rate, any more than a mint is.
+Fee payer MUST have the required [[ref: estimated transaction fees]] in its [[ref: account]], and `signer` MUST have an available balance of at least the sum of the [[ref: creation fees]] of what this method creates, each converted to [[ref: native denom]] at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)): `GlobalVariables.corporation_creation_fee`, `GlobalVariables.gf_document_creation_fee` for the first document of the [[ref: CGF]] and, when `vid` is provided, `GlobalVariables.vs_creation_fee`. They are paid by `signer`, the only account that exists before the Corporation does. The exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a [[ref: creation fee]] is not priced with a stale rate, any more than a mint is.
 
 ##### [MOD-CO-MSG-1-3] Create Corporation execution
 
@@ -2396,11 +2438,13 @@ Method execution MUST perform the following tasks in a [[ref: transaction]], and
 
 - create a new Cosmos SDK [[ref: group]] and group policy via `MsgCreateGroupWithPolicy` with `admin = signer`, `members`, `group_metadata`, `group_policy_metadata`, and `decision_policy`, with `group_policy_as_admin` hardcoded to `true`; let `group_policy_address` be the `group_policy_address` returned in `MsgCreateGroupWithPolicyResponse`. The `group_policy_address` becomes the admin of both the group and the group policy, and is the account named as `corporation` by every VPR message of the corporation, and the signer of those it executes through a passed proposal. If `vs_account` is provided and equals `group_policy_address`, abort: a group policy account holds no key and cannot operate a service (this check can only run here, the address existing only now).
 
+- transfer the [[ref: native denom]] value of `GlobalVariables.corporation_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)) and the [[ref: native denom]] value of `GlobalVariables.gf_document_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)) from `signer` to the [[ref: distribution pool]] account.
+
 - create and persist a new `Corporation` entry `co`:
 
 - `co.id`: auto-incremented uint64
 - `co.policy_address`: `group_policy_address`
-- `co.vs_id`: `vs.id` (the `VerifiableService` entry registered below; the two entries reference each other and are persisted in the same transaction)
+- `co.vs_id`: `vs.id` if `vid` is provided (the `VerifiableService` entry registered below; the two entries reference each other and are persisted in the same transaction), else null
 - `co.created`: current timestamp
 - `co.language`: `language`
 - `co.active_version`: 1
@@ -2427,11 +2471,12 @@ Method execution MUST perform the following tasks in a [[ref: transaction]], and
 
 > Subsequent governance framework documents and version activations for this `Corporation` MUST be managed through [[MOD-GF-MSG-1]](#mod-gf-msg-1-add-governance-framework-document) and [[MOD-GF-MSG-2]](#mod-gf-msg-2-increase-active-governance-framework-version).
 
-- register the Corporation's identifier: transfer the [[ref: native denom]] value of `GlobalVariables.vs_registration_deposit` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)) from `signer` to the [[ref: distribution pool]] account, then create and persist a new `VerifiableService` entry `vs`:
+- if `vid` is provided, register the Corporation's identifier: transfer the [[ref: native denom]] value of `GlobalVariables.vs_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)) from `signer` to the [[ref: distribution pool]] account, then create and persist a new `VerifiableService` entry `vs`:
 
 - `vs.id`: auto-incremented uint64
 - `vs.corporation_id`: `co.id`
 - `vs.vid`: `vid`
+- `vs.reserved_vid`: null
 - `vs.vs_account`: `vs_account`
 - `vs.created`: current timestamp
 
@@ -2445,7 +2490,7 @@ If `vs_account_msg_types` is provided, set the entry's VS account configuration 
 - `period`: `vs_account_period`
 - `fee_spend_limit`: `vs_account_fee_spend_limit`
 
-The method MUST emit an event carrying `co.id`, `co.policy_address`, `co.accepted_ngf_version`, `vs.id` and `vs.vid`, so that indexers learn the corporation, its acceptance of the [[ref: NGF]] and its identifier without a query (the registration event of [[MOD-VS-MSG-1-3]](#mod-vs-msg-1-3-register-verifiable-service-execution)).
+The method MUST emit an event carrying `co.id`, `co.policy_address`, `co.accepted_ngf_version` and, when an identifier was registered, `vs.id` and `vs.vid`, so that indexers learn the corporation, its acceptance of the [[ref: NGF]] and its identifier, if any, without a query (the registration event of [[MOD-VS-MSG-1-3]](#mod-vs-msg-1-3-register-verifiable-service-execution)).
 
 #### [MOD-CO-MSG-2] Update Corporation
 
@@ -2455,7 +2500,7 @@ Any authorized [[ref: delegate]] CAN execute this method on behalf of a `corpora
 
 - `corporation` (account): the `policy_address` of the corporation on whose behalf this message is executed; a field, not a signer, authenticated by [[AUTHZ-CHECK]](#authz-check-common-authorization-and-fee-grant-checks) or, on the group-proposal path, as the executing policy account.
 - `signer` (account) (*mandatory*): (Signer) the account that signs this Msg: a [[ref: delegate]] authorized by the `corporation`, or the `corporation` account itself when its group executes the Msg through a passed proposal ([Delegable Module Messages](#delegable-module-messages)).
-- `vs_id` (uint64) (*mandatory*): id of the `VerifiableService` entry that becomes the Corporation's own identifier. To rotate the identifier string itself, use [[MOD-VS-MSG-3]](#mod-vs-msg-3-rotate-verifiable-identifier) instead: it changes the string on the entry without touching this `Corporation` entry or any `Accreditation` entry.
+- `vs_id` (uint64) (*mandatory*): id of the `VerifiableService` entry that becomes the Corporation's own identifier: the first one, for a Corporation created without an identifier, or another one in place of the current. To rotate the identifier string itself, use [[MOD-VS-MSG-3]](#mod-vs-msg-3-rotate-verifiable-identifier) instead: it changes the string on the entry without touching this `Corporation` entry or any `Accreditation` entry.
 
 > Note: `language` is set at creation time by [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation) and is **immutable** thereafter; it cannot be updated through this method.
 
@@ -2487,11 +2532,11 @@ Method execution MUST perform the following tasks in a [[ref: transaction]], and
 
 - `co.vs_id`: `vs_id`
 
-The method MUST emit an event carrying `co.id`, the former and the new `vs_id`, so that indexers learn the corporation's identifier without a query (a change to the same `vs_id` is a no-op and emits nothing); the former entry stays the corporation's, and nothing a credential or an accreditation references changes.
+The method MUST emit an event carrying `co.id`, the former `vs_id` (null when the Corporation had none) and the new one, so that indexers learn the corporation's identifier without a query (a change to the same `vs_id` is a no-op and emits nothing); the former entry stays the corporation's, and nothing a credential or an accreditation references changes.
 
 #### [MOD-CO-MSG-3] Update Module Parameters
 
-Update Module Parameters.
+Update the Corporation parameters of [[GLO]](#glo-global-variables): `corporation_creation_fee`.
 
 Can only be executed through a [[ref: governance proposal]].
 
@@ -2507,7 +2552,8 @@ If any of these precondition checks fail, [[ref: transaction]] MUST abort.
 ###### [MOD-CO-MSG-3-2-1] Update Module Parameters basic checks
 
 - `signer` MUST be `GlobalVariables.council_account`, else abort.
-- `params`: size of `params` MUST be greater than 0. For each `param` <`key`, `value`>, `key` MUST exist, else abort.
+- `params`: size of `params` MUST be greater than 0. For each `param` <`key`, `value`>, `key` MUST be one of the Corporation parameters of [[GLO]](#glo-global-variables), else abort: a module changes its own groups only, and no message changes the immutable parameters nor the Network governance group ([GlobalVariables](#globalvariables)).
+- `corporation_creation_fee`, if updated, MUST be ≥ 0, else abort.
 
 ###### [MOD-CO-MSG-3-2-2] Update Module Parameters fee checks
 
@@ -2566,7 +2612,7 @@ Anyone CAN execute this method.
 
 - `corporation_id` (uint64) (*mandatory*): id of the [[ref: corporation]] to fetch.
 - `active_gf_only` (boolean) (*optional*): if true, include only current governance framework data. If false or null, returns everything.
-- `preferred_language` (string) (*optional*): if set, return only one document per version, selected as [[MOD-GF-QRY-1-3]](#mod-gf-qry-1-3-get-governance-framework-version-execution) does.
+- `preferred_language` (string(17)) (*optional*): if set, return only one document per version, selected as [[MOD-GF-QRY-1-3]](#mod-gf-qry-1-3-get-governance-framework-version-execution) does.
 
 ##### [MOD-CO-QRY-1-2] Get Corporation query checks
 
@@ -2614,8 +2660,8 @@ An authorized [[ref: delegate]], or the `corporation` itself, that would like to
 - `corporation` (account): the `policy_address` of the corporation on whose behalf this message is executed; a field, not a signer, authenticated by [[AUTHZ-CHECK]](#authz-check-common-authorization-and-fee-grant-checks) or, on the group-proposal path, as the executing policy account.
 - `signer` (account) (*mandatory*): (Signer) the account that signs this Msg: a [[ref: delegate]] authorized by the `corporation`, or the `corporation` account itself when its group executes the Msg through a passed proposal ([Delegable Module Messages](#delegable-module-messages)).
 - `vs_id` (uint64) (*mandatory*): id of the `VerifiableService` entry of the ecosystem's identifier, registered beforehand by [[MOD-VS-MSG-1]](#mod-vs-msg-1-register-verifiable-service) (or at the creation of the corporation) and owned by `corporation`.
-- `language` (string) (*mandatory*): primary language tag ([BCP 47](https://www.rfc-editor.org/info/bcp47)) of this ecosystem.
-- `doc_url` (string) (*mandatory*): URL where the document is published.
+- `language` (string(17)) (*mandatory*): primary language tag ([BCP 47](https://www.rfc-editor.org/info/bcp47)) of this ecosystem.
+- `doc_url` (string(512)) (*mandatory*): URL where the document is published.
 - `doc_digest_sri` (string) (*mandatory*): digest_sri of the document.
 
 Provided document must be of the same language that the primary language of the ecosystem.
@@ -2631,9 +2677,9 @@ If any of these precondition checks fail, method MUST abort.
 - `corporation` (account): MUST be the `policy_address` of a registered corporation ([[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check)), authenticated by the `signer`'s authorization ([[AUTHZ-CHECK]](#authz-check-common-authorization-and-fee-grant-checks)) or, on the group-proposal path, as the executing policy account.
 - `signer` (account): (Signer) signature must be verified. If `signer` is the `corporation` account (group-proposal path), [[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check) MUST pass for `corporation`; else [[AUTHZ-CHECK]](#authz-check-common-authorization-and-fee-grant-checks) MUST pass for this (`corporation`, `signer`) pair and this message type.
 - `vs_id` (uint64) (*mandatory*): a `VerifiableService` entry `vs` with this id MUST exist and `vs.corporation_id` MUST equal `co.id` (where `co` is the `Corporation` entry resolved from the message's `corporation` account by [[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check)); else method MUST abort ([VID ownership](#vid-ownership)).
-- `language` (string(17)) (*mandatory*): MUST be a language tag ([BCP 47](https://www.rfc-editor.org/info/bcp47)).
-- `doc_url` (string) (*mandatory*): MUST be a valid URL .
-- `doc_digest_sri` (string) (*mandatory*): MUST be a valid digest_sri as specified in [integrity of related resources spec](https://www.w3.org/TR/vc-data-model-2.0/#integrity-of-related-resources). Example: `sha384-GOp0dicJ4ufacOQxQfQojCyGoC7RJClOzqb23pJubmG2z3cqD/73j1+3kYNSrxUP`.
+- `language` (string(17)) (*mandatory*): MUST be a language tag ([BCP 47](https://www.rfc-editor.org/info/bcp47)) of at most 17 characters.
+- `doc_url` (string(512)) (*mandatory*): MUST be an absolute URI conforming to [[spec-norm:RFC3986]], of at most 512 characters, whose scheme is `https` or `ipfs`. It contains no space, nor any other character that RFC 3986 requires to be percent-encoded.
+- `doc_digest_sri` (string) (*mandatory*): MUST be a digest in the form `<algorithm>-<value>` of the [integrity of related resources spec](https://www.w3.org/TR/vc-data-model-2.0/#integrity-of-related-resources): exactly one digest, with no option and no second digest, whose algorithm is `sha384` or `sha512` and whose value is the base64 encoding, with padding, of 48 bytes for `sha384` and of 64 bytes for `sha512`. Example: `sha384-GOp0dicJ4ufacOQxQfQojCyGoC7RJClOzqb23pJubmG2z3cqD/73j1+3kYNSrxUP`.
 
 :::note
 Several `Ecosystem` entries MAY share the same identifier. The identity of an `Ecosystem` is its `id`; its identifier is the `vid` of its service entry, and the Verifiable Trust Spec binds each `CredentialSchema` to its ecosystem through the schema credential (VTJSC) that this identifier's DID Document publishes; proof of control of the identifier is verified by resolving it, outside the VPR.
@@ -2641,7 +2687,7 @@ Several `Ecosystem` entries MAY share the same identifier. The identity of an `E
 
 ###### [MOD-ES-MSG-1-2-2] Create Ecosystem fee checks
 
-Fee payer MUST have an available balance to cover the [[ref: estimated transaction fees]], and [[FUND-CHECK-1]](#fund-check-1-debit) MUST pass for `co` with the [[ref: native denom]] value of `GlobalVariables.ecosystem_creation_deposit` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)). The exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a deposit is not priced with a stale rate, any more than a mint is.
+Fee payer MUST have an available balance to cover the [[ref: estimated transaction fees]], and [[FUND-CHECK-1]](#fund-check-1-debit) MUST pass for `co` with the sum of the [[ref: creation fees]] of what this method creates, each converted to [[ref: native denom]] at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)): `GlobalVariables.ecosystem_creation_fee` and `GlobalVariables.gf_document_creation_fee` for the first document of the [[ref: EGF]]. The exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a [[ref: creation fee]] is not priced with a stale rate, any more than a mint is.
 
 ##### [MOD-ES-MSG-1-3] Create Ecosystem execution
 
@@ -2649,7 +2695,7 @@ If all precondition checks passed, method is executed.
 
 Method execution MUST perform the following tasks in a [[ref: transaction]], and rollback if any error occurs.
 
-- debit the [[ref: native denom]] value of `GlobalVariables.ecosystem_creation_deposit` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)) from `co` per [[FUND-CHECK-1]](#fund-check-1-debit) and transfer it to the [[ref: distribution pool]] account; the deposit is never refunded.
+- debit the [[ref: native denom]] value of `GlobalVariables.ecosystem_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)) and the [[ref: native denom]] value of `GlobalVariables.gf_document_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)) from `co` per [[FUND-CHECK-1]](#fund-check-1-debit) and transfer them to the [[ref: distribution pool]] account.
 
 - create and persist a new `Ecosystem` entry `ecosystem`:
 
@@ -2764,7 +2810,7 @@ Method execution MUST perform the following tasks in a [[ref: transaction]], and
 
 #### [MOD-ES-MSG-4] Update Module Parameters
 
-Update Module Parameters.
+Update the Ecosystem parameters of [[GLO]](#glo-global-variables): `ecosystem_creation_fee`.
 
 Can only be executed through a [[ref: governance proposal]].
 
@@ -2780,7 +2826,8 @@ If any of these precondition checks fail, [[ref: transaction]] MUST abort.
 ###### [MOD-ES-MSG-4-2-1] Update Module Parameters basic checks
 
 - `signer` MUST be `GlobalVariables.council_account`, else abort.
-- `params`: size of `params` MUST be greater than 0. For each `param` <`key`, `value`> `key` MUST exist, else abort.
+- `params`: size of `params` MUST be greater than 0. For each `param` <`key`, `value`>, `key` MUST be one of the Ecosystem parameters of [[GLO]](#glo-global-variables), else abort: a module changes its own groups only, and no message changes the immutable parameters nor the Network governance group ([GlobalVariables](#globalvariables)).
+- `ecosystem_creation_fee`, if updated, MUST be ≥ 0, else abort.
 
 ###### [MOD-ES-MSG-4-2-2] Update Module Parameters fee checks
 
@@ -2804,7 +2851,7 @@ Anyone CAN execute this method.
 
 - `id` (uint64) (*mandatory*): id of the [[ref: ecosystem]].
 - `active_gf_only` (boolean) (*optional*): if true, include only current governance framework data. If false or null, returns everything.
-- `preferred_language` (string) (*optional*): if set, return only one document per version, selected as [[MOD-GF-QRY-1-3]](#mod-gf-qry-1-3-get-governance-framework-version-execution) does. If not set, return all documents of all languages.
+- `preferred_language` (string(17)) (*optional*): if set, return only one document per version, selected as [[MOD-GF-QRY-1-3]](#mod-gf-qry-1-3-get-governance-framework-version-execution) does. If not set, return all documents of all languages.
 
 ##### [MOD-ES-QRY-1-2] Get Ecosystem checks
 
@@ -2855,8 +2902,8 @@ Any authorized [[ref: delegate]] CAN execute this method on behalf of a `corpora
 - `signer` (account) (*mandatory*): (Signer) the account that signs this Msg: a [[ref: delegate]] authorized by the `corporation`, or the `corporation` account itself when its group executes the Msg through a passed proposal ([Delegable Module Messages](#delegable-module-messages)). When `network` is true, it is the [[ref: council account]].
 - `ecosystem_id` (uint64) (*optional*): id of the target [[ref: ecosystem]] whose governance framework will be modified. If set, the `corporation` MUST be the controller of the target `Ecosystem`. If not set, the target subject is the `corporation`'s own [[ref: CGF]].
 - `network` (boolean) (*optional*): if true, the target subject is the [[ref: NGF]]: `ecosystem_id` and `corporation` MUST be absent, `signer` is the [[ref: council account]], and the message is executed through a [[ref: governance proposal]].
-- `doc_language` (string) (*mandatory*): language tag ([BCP 47](https://www.rfc-editor.org/info/bcp47)) of the governance framework document.
-- `doc_url` (string) (*mandatory*): URL where the document is published.
+- `doc_language` (string(17)) (*mandatory*): language tag ([BCP 47](https://www.rfc-editor.org/info/bcp47)) of the governance framework document.
+- `doc_url` (string(512)) (*mandatory*): URL where the document is published.
 - `doc_digest_sri` (string) (*mandatory*): digest_sri of the document.
 - `version` (int) (*mandatory*): targeted version.
 
@@ -2877,13 +2924,13 @@ if a mandatory parameter is not present, method MUST abort. When `network` is tr
   - if `ecosystem_id` is set: the `Ecosystem` entry with this id. The entry MUST exist and `subject.corporation_id` MUST equal `co.id` (where `co` is the `Corporation` entry resolved from the message's `corporation` account).
   - if `ecosystem_id` is not set: the `Corporation` entry `co` whose `co.policy_address` equals the message's `corporation` account. The entry MUST exist (a Corporation may only edit its own governance framework, so no further check is required).
 - `version`: there MUST exist a `GovernanceFrameworkVersion` entry `gfv` whose owner matches `subject` (i.e., `gfv.ecosystem_id = ecosystem_id` if subject is an Ecosystem, else `gfv.corporation_id = co.id`) and `gfv.version = version`, OR `version` MUST be exactly equal to the biggest `gfv.version` + 1 of all `GovernanceFrameworkVersion` entries owned by `subject`. `version` MUST be greater than `subject.active_version` (an ecosystem or a corporation). For the network, let `last` be the entry of `GlobalVariables.network_governance_framework_versions` with the highest `version`: `version` MUST equal `last.version` when `last.active_since` is null (a draft in preparation), or `last.version` + 1 otherwise; no lookup by owner is needed.
-- `doc_language` (string) (*mandatory*): MUST be a language tag ([BCP 47](https://www.rfc-editor.org/info/bcp47)).
-- `doc_url` (string) (*mandatory*): MUST be a valid URL.
-- `doc_digest_sri` (string) (*mandatory*): MUST be a valid digest_sri as specified in [integrity of related resources spec](https://www.w3.org/TR/vc-data-model-2.0/#integrity-of-related-resources). Example: `sha384-GOp0dicJ4ufacOQxQfQojCyGoC7RJClOzqb23pJubmG2z3cqD/73j1+3kYNSrxUP`.
+- `doc_language` (string(17)) (*mandatory*): MUST be a language tag ([BCP 47](https://www.rfc-editor.org/info/bcp47)) of at most 17 characters.
+- `doc_url` (string(512)) (*mandatory*): MUST be an absolute URI conforming to [[spec-norm:RFC3986]], of at most 512 characters, whose scheme is `https` or `ipfs`. It contains no space, nor any other character that RFC 3986 requires to be percent-encoded.
+- `doc_digest_sri` (string) (*mandatory*): MUST be a digest in the form `<algorithm>-<value>` of the [integrity of related resources spec](https://www.w3.org/TR/vc-data-model-2.0/#integrity-of-related-resources): exactly one digest, with no option and no second digest, whose algorithm is `sha384` or `sha512` and whose value is the base64 encoding, with padding, of 48 bytes for `sha384` and of 64 bytes for `sha512`. Example: `sha384-GOp0dicJ4ufacOQxQfQojCyGoC7RJClOzqb23pJubmG2z3cqD/73j1+3kYNSrxUP`.
 
 ###### [MOD-GF-MSG-1-2-2] Add Governance Framework Document fee checks
 
-Fee payer MUST have the required [[ref: estimated transaction fees]] in its [[ref: account]].
+Fee payer MUST have the required [[ref: estimated transaction fees]] in its [[ref: account]]. The [[ref: creation fee]] of the document, the [[ref: native denom]] value of `GlobalVariables.gf_document_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)), MUST be covered: [[FUND-CHECK-1]](#fund-check-1-debit) MUST pass for `co` with that amount or, when `network` is true, `GlobalVariables.council_account` MUST have an available balance of at least that amount. The exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a [[ref: creation fee]] is not priced with a stale rate, any more than a mint is.
 
 ##### [MOD-GF-MSG-1-3] Add Governance Framework Document execution
 
@@ -2891,6 +2938,7 @@ If all precondition checks passed, method is executed.
 
 Method execution MUST perform the following tasks in a [[ref: transaction]], and rollback if any error occurs.
 
+- debit the [[ref: native denom]] value of `GlobalVariables.gf_document_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)) from `co` per [[FUND-CHECK-1]](#fund-check-1-debit), or from `GlobalVariables.council_account` when `network` is true, and transfer it to the [[ref: distribution pool]] account.
 - if a `GovernanceFrameworkVersion` entry `gfv` matching `subject` and `version` does not exist, create and persist a new one:
   - `gfv.id`: auto-incremented uint64
   - `gfv.ecosystem_id`: `ecosystem_id` (null if subject is a Corporation or the network)
@@ -3048,7 +3096,7 @@ Anyone CAN execute this method.
 ##### [MOD-GF-QRY-1-1] Get Governance Framework Version query parameters
 
 - `id` (uint64) (*mandatory*): the id of the `GovernanceFrameworkVersion`.
-- `preferred_language` (string) (*optional*): if set, return only one document per version, selected as [[MOD-GF-QRY-1-3]](#mod-gf-qry-1-3-get-governance-framework-version-execution) does. If not set, return all documents of all languages.
+- `preferred_language` (string(17)) (*optional*): if set, return only one document per version, selected as [[MOD-GF-QRY-1-3]](#mod-gf-qry-1-3-get-governance-framework-version-execution) does. If not set, return all documents of all languages.
 
 ##### [MOD-GF-QRY-1-2] Get Governance Framework Version query checks
 
@@ -3101,6 +3149,7 @@ If any of these precondition checks fail, [[ref: transaction]] MUST abort.
 - `signer` MUST be `GlobalVariables.council_account`, else abort.
 - `params`: size of `params` MUST be greater than 0. For each `param` <`key`, `value`>, `key` MUST be one of the Governance Framework parameters of [[GLO]](#glo-global-variables), else abort: a module changes its own groups only, and no message changes the immutable parameters nor the Network governance group ([GlobalVariables](#globalvariables)).
 - `gf_acceptance_grace_min`, if updated, MUST be a duration > 0, else abort.
+- `gf_document_creation_fee`, if updated, MUST be ≥ 0, else abort.
 
 ###### [MOD-GF-MSG-5-2-2] Update Module Parameters fee checks
 
@@ -3122,7 +3171,7 @@ Anyone CAN run this [[ref: query]].
 
 ##### [MOD-GF-QRY-3-1] List Module Parameters execution of the query
 
-Return the list of the existing parameters and their values: the Governance Framework group of [GlobalVariables](#globalvariables), and its Network governance group, which no message changes and no other query returns (`council_account`, `network_governance_framework_versions`, `ngf_acceptance_deadline`). Return also `ngf_version`, the `version` of the [[ref: NGF]] version in force (the last entry of `network_governance_framework_versions` whose `active_since` is set): a client needs it to build [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation) and [[MOD-GF-MSG-3]](#mod-gf-msg-3-accept-governance-framework-version), and reads it here by key, without an indexer.
+Return the list of the existing parameters and their values: the Governance Framework group of [GlobalVariables](#globalvariables), and its Network governance group, which no message changes and no other query returns (`vpr_id`, `council_account`, `network_governance_framework_versions`, `ngf_acceptance_deadline`). Return also `ngf_version`, the `version` of the [[ref: NGF]] version in force (the last entry of `network_governance_framework_versions` whose `active_since` is set): a client needs it to build [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation) and [[MOD-GF-MSG-3]](#mod-gf-msg-3-accept-governance-framework-version), and reads it here by key, without an indexer.
 
 ### [NGG] Genesis Network Governance Framework
 
@@ -3171,7 +3220,10 @@ If any of these precondition checks fail, method MUST abort.
 - `corporation` (account): MUST be the `policy_address` of a registered corporation ([[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check)), authenticated by the `signer`'s authorization ([[AUTHZ-CHECK]](#authz-check-common-authorization-and-fee-grant-checks)) or, on the group-proposal path, as the executing policy account.
 - `signer` (account): (Signer) signature must be verified. If `signer` is the `corporation` account (group-proposal path), [[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check) MUST pass for `corporation`; else [[AUTHZ-CHECK]](#authz-check-common-authorization-and-fee-grant-checks) MUST pass for this (`corporation`, `signer`) pair and this message type.
 - `ecosystem_id` MUST represent an existing `Ecosystem` entry `ecosystem` and `ecosystem.corporation_id` MUST equal `co.id` (where `co` is the `Corporation` entry resolved from the message's `corporation` account).
-- `json_schema` MUST be a valid [[ref: JSON Schema]], and size must not be greater than `GlobalVariables.credential_schema_schema_max_size`. `$id` of the [[ref: JSON Schema]], whatever was submitted, is set during execution to `vpr:verana:<chain id>:cs:<id>`, the chain id of the VPR and the auto-generated id of this `CredentialSchema`.
+- `json_schema` MUST be a valid [[ref: JSON Schema]], and size must not be greater than `GlobalVariables.credential_schema_schema_max_size`. `$id` of the [[ref: JSON Schema]], whatever was submitted, is set during execution to `vpr:verana:<vpr id>:cs:<id>`, from `GlobalVariables.vpr_id` and the auto-generated id of this `CredentialSchema`. It is never built from the chain id, and once stored it is never recomputed: the identifier of a schema is written into the credentials issued under it, and outlives a restart of the chain under another chain id. The following MUST hold for the form that is stored, with that `$id`; else abort:
+  - it is a schema of JSON Schema draft 2020-12: its root carries the `$schema` keyword with the value `https://json-schema.org/draft/2020-12/schema`, and it is valid against the meta-schema of that draft. A schema written for another draft is refused; in draft 2020-12 the `id` keyword of the earliest drafts identifies nothing.
+  - `$id` appears as a keyword at the root only, never in a subschema: the schema is one resource, known by the identifier the VPR gives it, and no part of it can claim another identifier, that of another credential schema of the VPR included. A property of the credential that is named `$id` or `id` (a key of a `properties` object) is not a keyword and is allowed.
+  - every `$ref` and every `$dynamicRef` points to a part of the schema itself (a reference that starts with `#`): the VPR resolves no reference, and a credential schema is complete in one document.
 - `issuer_grantor_accreditation_validity_period` must be between 0 (never expire) and `GlobalVariables.credential_schema_issuer_grantor_accreditation_validity_period_max_days` days.
 - `verifier_grantor_accreditation_validity_period` must be between 0 (never expire) and `GlobalVariables.credential_schema_verifier_grantor_accreditation_validity_period_max_days` days.
 - `issuer_accreditation_validity_period` must be between 0 (never expire) and `GlobalVariables.credential_schema_issuer_accreditation_validity_period_max_days` days.
@@ -3201,7 +3253,7 @@ FIAT metadata SHOULD be pulled from a standard library. It MUST NOT be stored on
 
 ###### [MOD-CS-MSG-1-2-2] Create Credential Schema fee checks
 
-Fee payer MUST have an available balance in its [[ref: account]], to cover the required [[ref: estimated transaction fees]].
+Fee payer MUST have an available balance in its [[ref: account]], to cover the required [[ref: estimated transaction fees]], and [[FUND-CHECK-1]](#fund-check-1-debit) MUST pass for `co` with the [[ref: native denom]] value of `GlobalVariables.credential_schema_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)), the [[ref: creation fee]] of the schema. The exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a [[ref: creation fee]] is not priced with a stale rate, any more than a mint is.
 
 ##### [MOD-CS-MSG-1-3] Create Credential Schema execution
 
@@ -3209,11 +3261,12 @@ If all precondition checks passed, method is executed.
 
 Method execution MUST perform the following tasks in a [[ref: transaction]], and rollback if any error occurs.
 
+- debit the [[ref: native denom]] value of `GlobalVariables.credential_schema_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)) from `co` per [[FUND-CHECK-1]](#fund-check-1-debit) and transfer it to the [[ref: distribution pool]] account.
 - create and persist a new `CredentialSchema` entry `cs`:
 
   - `cs.id`: auto-incremented uint64.
   - `cs.ecosystem_id`: id of the `Ecosystem` entry that will be the owner of `cs`.
-  - `cs.json_schema`: `json_schema`, with its `$id` set to `vpr:verana:<chain id>:cs:<cs.id>` (the chain id of the VPR and the generated `cs.id`, whatever `$id` was submitted), and then canonicalize it using the [JSON Canonicalization Scheme (JCS)](https://www.rfc-editor.org/rfc/rfc8785) as defined in RFC 8785. Schema MUST be saved canonized.
+  - `cs.json_schema`: `json_schema`, with its `$id` set to `vpr:verana:<vpr id>:cs:<cs.id>` (`GlobalVariables.vpr_id` and the generated `cs.id`, whatever `$id` was submitted), and then canonicalize it using the [JSON Canonicalization Scheme (JCS)](https://www.rfc-editor.org/rfc/rfc8785) as defined in RFC 8785. Schema MUST be saved canonized.
   - `cs.issuer_grantor_accreditation_validity_period`: `issuer_grantor_accreditation_validity_period`
   - `cs.verifier_grantor_accreditation_validity_period`: `verifier_grantor_accreditation_validity_period`
   - `cs.issuer_accreditation_validity_period`: `issuer_accreditation_validity_period`
@@ -3364,6 +3417,7 @@ If any of these precondition checks fail, [[ref: transaction]] MUST abort.
 - `signer` MUST be `GlobalVariables.council_account`, else abort.
 - `params`: size of `params` MUST be greater than 0. For each `param` <`key`, `value`>, `key` MUST be one of the Credential Schema parameters of [[GLO]](#glo-global-variables), else abort: a module changes its own groups only, and no message changes the immutable parameters nor the Network governance group ([GlobalVariables](#globalvariables)).
 - `credential_schema_schema_max_size` and every `credential_schema_*_max_days` value, if updated, MUST be > 0, else abort.
+- `credential_schema_creation_fee`, if updated, MUST be ≥ 0, else abort.
 
 ###### [MOD-CS-MSG-4-2-2] Update Module Parameters fee checks
 
@@ -3387,21 +3441,7 @@ for each parameter `param` <`key`, `value`> in `params`:
 
 > Note: the `SchemaAuthorizationPolicy` entity, its messages ([MOD-CS-MSG-5] to [MOD-CS-MSG-7]) and its queries ([MOD-CS-QRY-5], [MOD-CS-QRY-6]) are deferred to v6. In v5, accreditation criteria are published by the ecosystem governance framework, and the presentation validity period is the `presentation_validity_period` attribute of the `CredentialSchema` entry.
 
-#### [MOD-CS-QRY-1] List Credential Schemas
-
-##### [MOD-CS-QRY-1-1] List Credential Schemas parameters
-
-- `ecosystem_id` (uint64) (*optional*): to filter by ecosystem id.
-- `response_max_size` (small number) (*optional*): default to 64. Max 1,024.
-- `only_active` (boolean): if set to true, returns only not archived entries.
-
-##### [MOD-CS-QRY-1-2] List Credential Schemas checks
-
-- `response_max_size` must be between 1 and 1,024.
-
-##### [MOD-CS-QRY-1-3] List Credential Schemas execution
-
-Return the matching entries ordered by `id`, or an empty list if nothing found. Credential schemas are few: this query scans them and keeps no index. Filtering by declaration values or by time is an indexer function ([Indexes](#identifier-conventions)).
+#### [MOD-CS-QRY-1] Void
 
 #### [MOD-CS-QRY-2] Get Credential Schema
 
@@ -3950,6 +3990,7 @@ else MUST abort.
 [[GF-CHECK-1]](#gf-check-1-network-governance-framework-acceptance) MUST pass for `co`, and [[GF-CHECK-3]](#gf-check-3-ecosystem-governance-framework-acceptance) for `co` and the ecosystem of the schema of `applicant_accreditation`.
 
 - `applicant_accreditation.onboarding_state` MUST be equal to PENDING, else abort.
+- if `applicant_accreditation.effective_from` is set (the process is a renewal), `applicant_accreditation.effective_until` MUST be null or later than `now()`, else abort: the window of the entry has ended, and a renewal validated now would show one unbroken window over a period in which the entry was not effective. The applicant withdraws its request ([[MOD-AC-MSG-6]](#mod-ac-msg-6-withdraw-onboarding-request)), which refunds the escrow and deletes the entry, and starts a new onboarding process.
 - `validation_fees` (number) (*mandatory*): MUST be zero or a positive integer. If `applicant_accreditation.effective_from` is not null (we are in renewal) `validation_fees` MUST be equal to `applicant_accreditation.validation_fees`, else abort.
 - `issuance_fees` (number) (*mandatory*): MUST be zero or a positive integer.  If `applicant_accreditation.effective_from` is not null (we are in renewal) `issuance_fees` MUST be equal to `applicant_accreditation.issuance_fees`, else abort.
 - `verification_fees` (number) (*mandatory*): MUST be zero or a positive integer.  If `applicant_accreditation.effective_from` is not null (we are in renewal) `verification_fees` MUST be equal to `applicant_accreditation.verification_fees`, else abort.
@@ -4278,6 +4319,8 @@ if a mandatory parameter is not present, [[ref: transaction]] MUST abort.
 - Load `Accreditation` entry `applicant_accreditation` from `id`. If no entry found, abort.
 - `applicant_accreditation.effective_from` MUST be set (a validated entry; its window may be current or future, and the entries of a barred participation or corporation may still be adjusted by their validator or by the ecosystem controller; the owner of a self-created entry is itself subject to [[BAR-CHECK-1]](#bar-check-1-ecosystem-bar) and, while barred, can only revoke it).
 - `effective_until` MUST be greater than `applicant_accreditation.effective_from`, else abort.
+- `effective_until` MUST be later than `now()`, else abort: an end in the past would close the window before acts already made under it. An entry is ended at once by revoking it ([[MOD-AC-MSG-9]](#mod-ac-msg-9-revoke-accreditation)).
+- `applicant_accreditation.effective_until`, if not null, MUST be later than `now()`, else abort: a window that has ended is not reopened by this method.
 
 > Note: This method can be used to both Extend or Reduce the `effective_until`, or set an `effective_until` if it was null.
 
@@ -4483,6 +4526,7 @@ An [[ref: account]] that would like to record a `CredentialIssuance` MUST send a
 - `vua_issuer_accreditation_id` (uint64) (*optional*): in an exchange with a Verifiable User Agent, the `ISSUER` entry, under the User Agent schema, of the issuer of the User Agent credential the VUA presented at connection, as identified by the issuer's own trust resolution of that credential, or the issuer's own `ISSUER` entry when the exchange issues the User Agent credential itself ([[ref: VT spec]]): the vendor that receives the Verifiable User Agent reward. Absent when the holder is a Verifiable Service.
 - `credential_digest` (bytes, base64 in the API) (*conditional*): the credential digest defined by the Verifiable Trust specification for the container (the `digestJCS` of a W3C credential, the digest of the issuer-signed JWT of an SD-JWT credential, the digest of the `issuerAuth` of an mdoc credential), mandatory unless the schema's `credential_anchoring` is NO_DIGEST, absent then (its anchoring fixes the effective issuance time, see [Digest](#digest)).
 - `credential_valid_until` (timestamp) (*conditional*): under a schema whose `credential_anchoring` is REVOCABLE_DIGEST, the expiry of the credential (`validUntil`, `exp` or `validityInfo.validUntil`, see the [[ref: VT spec]]), mandatory; absent otherwise. The `Digest` entry is kept until then ([Digests Module](#digests-module)).
+- `max_trust_fees` (number) (*optional*): the most the corporation accepts as the total of the [[ref: trust fees]] of this exchange, the fees of its beneficiaries after discount, in the pricing asset of the schema (`cs.pricing_asset_type`, `cs.pricing_asset`), the unit in which every entry states its fees. When it is given and the total computed at execution is higher, the transaction aborts ([[MOD-AC-MSG-17-3]](#mod-ac-msg-17-3-settle-exchange-fees-fee-checks)): the fees are those of the entries active when the transaction executes, which an ecosystem can change after a service computed them (a root entry replaced, a successor entry of a validator that becomes effective). The comparison is made before any conversion, so a move of the exchange rate never aborts the transaction; the deposit-bound amounts and the Verifiable User Agent reward, which the network sets as rates of the fees, come on top of it. It does not concern the [[ref: network fee]] of the transaction.
 
 ##### [MOD-AC-MSG-10-2] Record Credential Issuance precondition checks
 
@@ -4491,6 +4535,7 @@ If any of these precondition checks fail, [[ref: transaction]] MUST abort.
 - `corporation` (account): MUST be the `policy_address` of a registered corporation ([[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check)), authenticated by the VS Account Authorization of the signer ([[AUTHZ-CHECK]](#authz-check-common-authorization-and-fee-grant-checks)).
 - `signer` (account): (Signer) signature must be verified.
 - `exchange_id` MUST be a valid UUID.
+- `max_trust_fees`, if provided, MUST be an integer greater than or equal to 0, else abort.
 - `schema_id` MUST refer to an existing `CredentialSchema` entry `cs`, else abort.
 - exactly one of `issuer_accreditation_id` and `issuer_vs_id` MUST be provided, else abort.
 
@@ -4571,7 +4616,7 @@ This method can only be called by either:
 
 Either acts through an authorized [[ref: delegate]], or alone through a group proposal.
 
-A slash is the ecosystem's sanction on a participation: it removes trust units, which the corporation owes back ([[MOD-TD-MSG-6]](#mod-td-msg-6-repay-slash)), revokes the participation's validated entries (a renewal pending on one of them included) and, when the ecosystem so decides (`exclude`), excludes it until the ecosystem lifts it ([[MOD-AC-MSG-13]](#mod-ac-msg-13-set-participation-exclusion)). The participation is [[ref: barred]] while its debt is unrepaid or its exclusion stands, and while it is, its corporation cannot act in the ecosystem under any other participation either ([[BAR-CHECK-1]](#bar-check-1-ecosystem-bar)). An ecosystem cannot slash while the corporation carries a network debt ([[MOD-TD-MSG-5]](#mod-td-msg-5-slash-trust-deposit)): the trust deposit then holds less than its parts say, and the network debt is repaid first.
+A slash is the ecosystem's sanction on a participation: it removes trust units, which the corporation owes back ([[MOD-TD-MSG-6]](#mod-td-msg-6-repay-slash)), revokes validated entries of the participation (a renewal pending on one of them included), all of them when the ecosystem controller slashes and those of its own branch when a validator ancestor does, and, when the ecosystem so decides (`exclude`), excludes it until the ecosystem lifts it ([[MOD-AC-MSG-13]](#mod-ac-msg-13-set-participation-exclusion)). The participation is [[ref: barred]] while its debt is unrepaid or its exclusion stands, and while it is, its corporation cannot act in the ecosystem under any other participation either ([[BAR-CHECK-1]](#bar-check-1-ecosystem-bar)). The entries that the slash of a validator ancestor leaves, those validated under other validators, are suspended like every entry of a barred participation and resume when the debt is repaid: by a slash, a validator ends only the entries it could revoke ([[MOD-AC-MSG-9]](#mod-ac-msg-9-revoke-accreditation)). An ecosystem cannot slash while the corporation carries a network debt ([[MOD-TD-MSG-5]](#mod-td-msg-5-slash-trust-deposit)): the trust deposit then holds less than its parts say, and the network debt is repaid first.
 
 ##### [MOD-AC-MSG-12-1] Slash Participation Trust Deposit parameters
 
@@ -4596,7 +4641,7 @@ if a mandatory parameter is not present, [[ref: transaction]] MUST abort.
 - `TrustDeposit[VerifiableService[vs_id].corporation_id]` MUST have `unrepaid_slash` = 0, else abort: the corporation repays its network debt first ([[MOD-TD-MSG-6]](#mod-td-msg-6-repay-slash)).
 
 :::note
-A participation keeps its deposit after its entries expired or were revoked: it can still be slashed, by the ecosystem controller (Option #2), since no validator chain exists any more.
+A participation keeps its deposit after its entries expired or were revoked: it can still be slashed, by the ecosystem controller (Option #2), since no validator chain exists any more. An owner that revokes its own entries ([[MOD-AC-MSG-9]](#mod-ac-msg-9-revoke-accreditation), Option #3) brings this about itself: it ends the authority of its former validators over the participation, for a slash as for the revocation of the digests of the credentials it issued ([[MOD-DI-MSG-2]](#mod-di-msg-2-revoke-digest)). The ecosystem controller is then the recourse: it can slash the deposit, exclude the participation ([[MOD-AC-MSG-13]](#mod-ac-msg-13-set-participation-exclusion)) and revoke those digests.
 :::
 
 ###### [MOD-AC-MSG-12-2-2] Slash Participation Trust Deposit authority checks
@@ -4639,7 +4684,10 @@ Method execution MUST perform the following tasks in a [[ref: transaction]], and
 
 use [[MOD-TD-MSG-7]](#mod-td-msg-7-record-ecosystem-slash) Record Ecosystem Slash with (`vs_id`, `schema_id`, `role`, `tu_amount`, `fiat_amount` = `slashed_fiat`, `exclude`), which records the debt on `d`, increments `d.slash_count` and sets `d.excluded` when `exclude` is true. The method MUST emit an event carrying the deposit key (`vs_id`, `schema_id`, `role`), the `corporation_id` of the deposit, `tu_amount`, `slashed_fiat`, `exclude` and `now`.
 
-- for each entry `p` listed in `d.accreditation_ids` whose `effective_from` is set: delete it exactly as [[MOD-AC-MSG-9]](#mod-ac-msg-9-revoke-accreditation) does (the escrow of a pending renewal refunded to `p.onboarding_funding_account`, the id removed from `d.accreditation_ids`, one event each). An entry under its initial onboarding process (`effective_from` null) stays until its applicant cancels it ([[MOD-AC-MSG-6]](#mod-ac-msg-6-withdraw-onboarding-request)); it cannot be validated while the participation is barred.
+- delete validated entries of the participation, each exactly as [[MOD-AC-MSG-9]](#mod-ac-msg-9-revoke-accreditation) does (the escrow of a pending renewal refunded to `p.onboarding_funding_account`, the id removed from `d.accreditation_ids`, one event each):
+  - if Option #2 of the authority checks returned true (the ecosystem controller slashes): every entry `p` listed in `d.accreditation_ids` whose `effective_from` is set;
+  - else (a validator ancestor slashes): among those entries, only the entries of its branch, that is every entry `p` from which the walk of Option #1 reaches an [[ref: active accreditation]] of `co`. The entries validated under other validators stay: they are suspended while the participation is barred and resume when its debt is repaid.
+- An entry under its initial onboarding process (`effective_from` null) stays until its applicant cancels it ([[MOD-AC-MSG-6]](#mod-ac-msg-6-withdraw-onboarding-request)); it cannot be validated while the participation is barred.
 
 
 #### [MOD-AC-MSG-13] Set Participation Exclusion
@@ -4923,6 +4971,7 @@ An [[ref: account]] that would like to record a `CredentialPresentation` MUST se
 - `issuer_vs_id` (uint64) (*conditional*): the `VerifiableService` entry of the issuer, when the issuer holds no active `ISSUER` entry for the schema (an issuer acting under OPEN, or whose accreditation has since ended); the issuer branch of the fees is then the schema's root ([[MOD-AC-QRY-4]](#mod-ac-qry-4-find-beneficiaries)). This is the consequence of keeping current state only: an entry that ended is deleted with the fees it declared and the validator it named, so the credentials of an issuer that left stay presentable, and neither that issuer nor the grantor that onboarded it is paid for them. An issuer that holds another effective `ISSUER` entry for the schema, under the same validator or under another one, is referenced by that entry and keeps being paid, along the branch of that entry.
 - `vua_issuer_accreditation_id` (uint64) (*optional*): in an exchange with a Verifiable User Agent, the `ISSUER` entry, under the User Agent schema, of the issuer of the User Agent credential the VUA presented at connection, as identified by the verifier's own trust resolution of that credential ([[ref: VT spec]]): the vendor that receives the Verifiable User Agent reward. Absent when the holder is a Verifiable Service.
 - `presentation_digest` (bytes, base64 in the API) (*conditional*): the presentation digest sent by the holder (see above): mandatory when `cs.presentation_validity_period` > 0 (see precondition checks), otherwise present when the verifier decided to anchor it.
+- `max_trust_fees` (number) (*optional*): the most the corporation accepts as the total of the [[ref: trust fees]] of this exchange, the fees of its beneficiaries after discount, in the pricing asset of the schema (`cs.pricing_asset_type`, `cs.pricing_asset`), the unit in which every entry states its fees. When it is given and the total computed at execution is higher, the transaction aborts ([[MOD-AC-MSG-17-3]](#mod-ac-msg-17-3-settle-exchange-fees-fee-checks)): the fees are those of the entries active when the transaction executes, which an ecosystem can change after a service computed them (a root entry replaced, a successor entry of a validator that becomes effective). The comparison is made before any conversion, so a move of the exchange rate never aborts the transaction; the deposit-bound amounts and the Verifiable User Agent reward, which the network sets as rates of the fees, come on top of it. It does not concern the [[ref: network fee]] of the transaction.
 
 ##### [MOD-AC-MSG-16-2] Record Credential Presentation precondition checks
 
@@ -4931,6 +4980,7 @@ If any of these precondition checks fail, [[ref: transaction]] MUST abort.
 - `corporation` (account): MUST be the `policy_address` of a registered corporation ([[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check)), authenticated by the VS Account Authorization of the signer ([[AUTHZ-CHECK]](#authz-check-common-authorization-and-fee-grant-checks)).
 - `signer` (account): (Signer) signature must be verified.
 - `exchange_id` MUST be a valid UUID.
+- `max_trust_fees`, if provided, MUST be an integer greater than or equal to 0, else abort.
 - `schema_id` MUST refer to an existing `CredentialSchema` entry `cs`, else abort.
 - exactly one of `verifier_accreditation_id` and `verifier_vs_id` MUST be provided, and exactly one of `issuer_accreditation_id` and `issuer_vs_id`; else abort.
 
@@ -4991,6 +5041,7 @@ The calling method provides:
 - the verifier reference, in a Credential Presentation: `verifier_accreditation`, or null with the service entry `verifier_vs_id` when the verifier acts without an entry. None in a Credential Issuance: `verifier_accreditation` is null.
 - `payer_participation`: the deposit key of the participation that pays, (`vs.id`, `schema_id`, ISSUER) in a Credential Issuance and (`vs.id`, `schema_id`, VERIFIER) in a Credential Presentation.
 - `vua_issuer_accreditation_id` (uint64) (*optional*): as given to the calling method.
+- `max_trust_fees` (number) (*optional*): as given to the calling method.
 
 ##### [MOD-AC-MSG-17-2] Settle Exchange Fees basic checks
 
@@ -5027,6 +5078,8 @@ If **Credential Presentation** (`verification` is true):
   - `total_beneficiary_fees` = `total_beneficiary_fees` + `perm.verification_fees` × (1 - `verifier_discount`)
 
 > Note: `total_beneficiary_fees` is expressed in the credential schema pricing asset `(cs.pricing_asset_type, cs.pricing_asset)`.
+
+If `max_trust_fees` is given and `total_beneficiary_fees` is greater than `max_trust_fees`, abort: the exchange costs more than the corporation accepted for it.
 
 **Step 2: Calculate amounts payer must have available**
 
@@ -5130,15 +5183,16 @@ Required balance check:
 
 - use "Find Beneficiaries" to build `found_accreditation_set`, as in the fee checks; `vua_issuer_accreditation` and `vua_rate` are those of the basic checks, `issuer_discount` and `verifier_discount` those of the fee checks.
 
-> Note: All funds are transferred from the funding account of the `corporation` of the calling message, resolved once for that message per [[FUND-CHECK-1]](#fund-check-1-debit). The steps below describe what each recipient must receive. Implementation details (batching, order of transfers) are left to the implementer.
+> Note: All funds are transferred from the funding account of the `corporation` of the calling message, resolved once for that message per [[FUND-CHECK-1]](#fund-check-1-debit). The steps below describe what each recipient must receive. An implementation MAY batch or reorder the transfers only if every resulting balance, the [[ref: trust units]] of every deposit included, is the one these steps give.
 
 ---
 
 **Step 1: Process fee distribution to each beneficiary**
 
-Initialize the accumulator of the VUA reward:
+Initialize the accumulators of the VUA reward and of the payer's deposit-bound amount:
 
 - `accumulated_vua_reward` = 0
+- `accumulated_payer_trust_deposit` = 0
 
 Determine the fee attribute and the applicable discount:
 
@@ -5195,11 +5249,11 @@ Set `vua_reward_portion` = 0 for this beneficiary. If `perm.[fee_field]` > 0:
 
    - If `payee_fees_to_account` > 0: transfer `payee_fees_to_account` to the [[ref: funding account]] of `Corporation[perm.corporation_id]` ([[FUND-CHECK-2]](#fund-check-2-credit)) (in the appropriate denom).
    - if `payee_trust_deposit` > 0, use [[MOD-TD-MSG-1]](#mod-td-msg-1-mint-trust-units) Mint Trust Units with (`vs_id` = `perm.vs_id`, `schema_id` = `perm.schema_id`, `role` = `perm.role`, `source_account` = the payer's [[ref: funding account]] ([[FUND-CHECK-1]](#fund-check-1-debit)), `amount` = `payee_trust_deposit`).
-   - if `payer_trust_deposit` > 0, use [[MOD-TD-MSG-1]](#mod-td-msg-1-mint-trust-units) Mint Trust Units with ((`vs_id`, `schema_id`, `role`) = `payer_participation`, `source_account` = the payer's [[ref: funding account]] ([[FUND-CHECK-1]](#fund-check-1-debit)), `amount` = `payer_trust_deposit`).
 
-4. Accumulate the VUA reward:
+4. Accumulate the VUA reward and the payer's deposit-bound amount:
 
    - `accumulated_vua_reward` = `accumulated_vua_reward` + `vua_reward_portion`
+   - `accumulated_payer_trust_deposit` = `accumulated_payer_trust_deposit` + `payer_trust_deposit`
 
 ---
 
@@ -5215,6 +5269,14 @@ If `vua_issuer_accreditation_id` is set AND `accumulated_vua_reward` > 0 AND `vu
 - `vua_fees_to_account` = `accumulated_vua_reward` - `vua_trust_deposit`
 - Transfer `vua_fees_to_account` to the [[ref: funding account]] of `Corporation[vua_issuer_accreditation.corporation_id]` ([[FUND-CHECK-2]](#fund-check-2-credit)) in [[ref: native denom]].
 - if `vua_trust_deposit` > 0, use [[MOD-TD-MSG-1]](#mod-td-msg-1-mint-trust-units) Mint Trust Units with (`vs_id` = `vua_issuer_accreditation.vs_id`, `schema_id` = `vua_issuer_accreditation.schema_id`, `role` = `vua_issuer_accreditation.role`, `source_account` = the payer's [[ref: funding account]] ([[FUND-CHECK-1]](#fund-check-1-debit)), `amount` = `vua_trust_deposit`).
+
+---
+
+**Step 3: Mint the payer's trust units**
+
+The deposit-bound amounts of the payer all go to one deposit, that of `payer_participation`: they are minted once, on their sum, with a single rounding.
+
+- if `accumulated_payer_trust_deposit` > 0, use [[MOD-TD-MSG-1]](#mod-td-msg-1-mint-trust-units) Mint Trust Units with ((`vs_id`, `schema_id`, `role`) = `payer_participation`, `source_account` = the payer's [[ref: funding account]] ([[FUND-CHECK-1]](#fund-check-1-debit)), `amount` = `accumulated_payer_trust_deposit`).
 
 #### [MOD-AC-QRY-1] List Accreditations
 
@@ -5875,16 +5937,17 @@ Every [[ref: transaction]] pays [[ref: network fees]] in [[ref: native denom]], 
 #### [NET-FEE-2] Required Fee
 
 - The required fee of a transaction is `required_fee` = `gas_limit × network_gas_price_native`, rounded up to an integer number of [[ref: native denom]] base units. Network fees MUST be paid in [[ref: native denom]] only.
-- A transaction whose declared fee is lower than `required_fee` MUST be rejected, at mempool admission and at block execution, by every validator. Validators MUST NOT apply a local minimum gas price, whether higher or lower: the [[ref: network gas price]] is the only price, and a block containing a transaction paying less than its required fee is invalid.
+- A transaction whose declared fee is lower than `required_fee` MUST be refused at mempool admission by every validator. Validators MUST NOT apply a local minimum gas price, whether higher or lower: the [[ref: network gas price]] is the only price.
+- **Every transaction of a block pays its fee.** A transaction from which `required_fee` is not deducted when it executes in its block, for any reason, MUST NOT be included in a block, and validators MUST reject a block that contains one. The reasons include a declared fee lower than `required_fee` (the price rose at an [[ref: epoch]] boundary after the transaction was admitted, for instance), a fee payer whose balance no longer covers the fee, an allowance or a sponsor that no longer accepts the draw, the gas cap of [[NET-FEE-3]](#net-fee-3-gas-cap-for-fee-granted-transactions), and any check that refuses the transaction before its fee is taken. Admission to the mempool does not settle it: an earlier transaction of the same block can empty the account, the allowance or the sponsor that a later one counts on, so the transactions of a block are checked in their order, with the effects of the earlier ones. Such a transaction is left out, with nothing deducted and no record on the ledger, and its sender submits it again. The fee checks that each method states (the fee payer covers the [[ref: estimated transaction fees]]) are this rule: a transaction that fails them is not in a block.
 - The declared fee is a **maximum**. The amount deducted from the fee payer MUST be `required_fee`; the declared excess MUST NOT be deducted. The fee payer is the transaction's signer, or the fee `granter` it names when the corresponding allowance accepts the draw ([[AUTHZ-CHECK-2]](#authz-check-2-fee-grant-checks), [[AUTHZ-CHECK-4]](#authz-check-4-vs-account-fee-grant-checks)), or that granter's sponsor under the sponsored-fees rule of the [Delegation Module](#delegation-module).
-- The fee is deducted before execution. A transaction that fails during execution still pays `required_fee`. Gas declared but not used is not refunded; a refund of unused gas for successful transactions MAY be introduced in a later version.
+- The fee is deducted before execution. A transaction whose messages fail after that still pays `required_fee`, and it is a valid transaction of its block. Gas declared but not used is not refunded; a refund of unused gas for successful transactions MAY be introduced in a later version.
 - The whole fee is routed to the [[ref: distribution pool]].
 
-> Realization: the standard fee decorator deducts the fee returned by its fee checker; a VPR fee checker returns `required_fee` after verifying that the declared fee covers it, in both admission and execution modes. Simulation is unaffected. This replaces the validator-local minimum-gas-prices configuration, which MUST be ignored. Changing the fee checker is consensus-breaking and ships with a chain upgrade.
+> Realization: the standard fee decorator deducts the fee returned by its fee checker; a VPR fee checker returns `required_fee` after verifying that the declared fee covers it, in both admission and execution modes. Simulation is unaffected. The rule on blocks is realized where a validator builds a proposal and where it votes on one (`PrepareProposal` and `ProcessProposal` in the Cosmos SDK): the candidate transactions are run in order, messages included, and one whose fee is not deducted is left out of the proposal, or makes the proposal rejected. This replaces the validator-local minimum-gas-prices configuration, which MUST be ignored. Changing the fee checker is consensus-breaking and ships with a chain upgrade.
 
 #### [NET-FEE-3] Gas Cap for Fee-Granted Transactions
 
-When the account paying the fee is not the transaction's signer (whatever the granter: a delegate fee grant per [[AUTHZ-CHECK-2]](#authz-check-2-fee-grant-checks), the VS account allowance per [[AUTHZ-CHECK-4]](#authz-check-4-vs-account-fee-grant-checks), a sponsorship, or any other `x/feegrant` allowance, between ordinary accounts included), the transaction's `gas_limit` MUST NOT exceed the sum, over the messages it carries, of `GlobalVariables.max_gas_per_msg_type[type URL of the message]`, a message type absent from the map counting as 0. Otherwise the fee draw MUST be refused and the transaction rejected before any deduction. Transactions paid by their own signer are not subject to this cap.
+When the account paying the fee is not the transaction's signer (whatever the granter: a delegate fee grant per [[AUTHZ-CHECK-2]](#authz-check-2-fee-grant-checks), the VS account allowance per [[AUTHZ-CHECK-4]](#authz-check-4-vs-account-fee-grant-checks), a sponsorship, or any other `x/feegrant` allowance, between ordinary accounts included), the transaction's `gas_limit` MUST NOT exceed the sum, over the messages it carries, of `GlobalVariables.max_gas_per_msg_type[type URL of the message]`, a message type absent from the map counting as 0. Otherwise the fee draw MUST be refused, with nothing deducted: the transaction is refused at admission and is not included in a block ([[NET-FEE-2]](#net-fee-2-required-fee)). Transactions paid by their own signer are not subject to this cap.
 
 A change of `max_gas_per_msg_type` by [[ref: governance proposal]] applies to the transactions admitted after the proposal executes. The sponsorship allowance of [[MOD-DE-MSG-10]](#mod-de-msg-10-grant-sponsorship) keeps the key set of the map as it was when the allowance was granted: a message type added later is sponsored only after a re-grant.
 
@@ -5894,7 +5957,7 @@ A change of `max_gas_per_msg_type` by [[ref: governance proposal]] applies to th
 
 *This section is non-normative.*
 
-A client estimates gas by simulation, applies its usual gas adjustment, reads `network_gas_price_native` through [[MOD-TD-QRY-3]](#mod-td-qry-3-get-network-gas-price) and signs `fee = gas_limit × network_gas_price_native`. Within an epoch the required fee does not move. A transaction signed just before a boundary and executed just after it is rejected before any deduction if the new price is higher, and is simply resubmitted; a client can sign with a small margin to avoid even that, since the excess is never deducted, and the exchange-rate authorization bounds how far the rate can move per update. Wallets should display the signed fee as a maximum. A fee-granted client keeps `gas_limit` under the sum of the caps of [[NET-FEE-3]](#net-fee-3-gas-cap-for-fee-granted-transactions) for the messages it batches.
+A client estimates gas by simulation, applies its usual gas adjustment, reads `network_gas_price_native` through [[MOD-TD-QRY-3]](#mod-td-qry-3-get-network-gas-price) and signs `fee = gas_limit × network_gas_price_native`. Within an epoch the required fee does not move. A transaction signed just before a boundary and not yet in a block when the price rises is left out of every block, with nothing deducted and no failed transaction on the ledger: the client sees that it was not included and submits it again; a client can sign with a small margin to avoid even that, since the excess is never deducted, and the exchange-rate authorization bounds how far the rate can move within an epoch. Wallets should display the signed fee as a maximum. A fee-granted client keeps `gas_limit` under the sum of the caps of [[NET-FEE-3]](#net-fee-3-gas-cap-for-fee-granted-transactions) for the messages it batches.
 
 ### Distribution Module
 
@@ -5908,17 +5971,21 @@ All deposit-bound [[ref: native denom]] (see [[MOD-TD-MSG-1]](#mod-td-msg-1-mint
 
 In the boundary block of each [[ref: epoch]], at step (2) of the boundary sequence defined in [Trust Unit Index](#trust-unit-index), the [[ref: distribution pool]] balance MUST be paid out in the following order. Epochs during which no block was produced are not paid: the pool carries over. Fiat-denominated amounts are converted to [[ref: native denom]] at the current oracle rate ([Get Price](#mod-xr-qry-3-get-price)); if no valid rate is available, the payout of that epoch is skipped: its budgets are not paid later, the pool carries over, and the next boundary pays one epoch's budgets as usual.
 
-1. **Validators** — each validator node of the set receives `validator_node_budget` (in [[ref: main fiat currency]], oracle-converted), **docked by uptime**. The KPI is the node's signed-block ratio over the elapsed epoch, objective and oracle-free: the number of blocks of the epoch whose last commit carries the validator's signature, counted by the module block by block (not read from the sliding window of x/slashing), divided by the number of blocks of the epoch during which the validator was a member of the validator set as the council decided it ([GOV-2](#network-governance)). The blocks during which a member is out of the active set because it is jailed, for downtime or otherwise, count in that number as blocks it did not sign: being jailed does not shorten the period a validator is measured over. A validator that the council added or removed during the epoch is measured over the blocks of its membership, and its budget is pro-rated to that share of the epoch; one that was a member for no block receives nothing. The payment goes to the validator's operator account.
+1. **Validators** — each validator node of the set receives `validator_node_budget` (in [[ref: main fiat currency]], oracle-converted), **docked by uptime**. The KPI is the node's signed-block ratio over the elapsed epoch, objective and oracle-free: the number of blocks of the epoch whose last commit carries the validator's signature (a precommit for the block or a nil precommit, as x/slashing counts them: only an absent signature is a block not signed), counted by the module block by block (not read from the sliding window of x/slashing), divided by the number of blocks of the epoch during which the validator was a member of the validator set as the council decided it ([GOV-2](#network-governance)). The blocks during which a member is out of the active set because it is jailed, for downtime or otherwise, count in that number as blocks it did not sign: being jailed does not shorten the period a validator is measured over. A validator that the council added or removed during the epoch is measured over the blocks of its membership, and its budget is pro-rated to that share of the epoch; one that was a member for no block receives nothing. The payment goes to the validator's operator account.
    - ratio ≥ `validator_target_uptime`: full payment;
    - `validator_min_uptime` ≤ ratio < `validator_target_uptime`: linear pro-ration between zero and full payment;
    - ratio < `validator_min_uptime`: zero.
    Docked amounts remain in the pool (they join the burn residual). Persistent under-performance escalates to the council's governance processes (term review) — separate from payment docking.
+
+   The ratio measures the participation of a validator in the blocks that were produced. It does not measure the availability of the network: a halt produces no block and counts against nobody, whichever validators caused it. It relies on the proposer of each block including the precommits it received: a proposer that leaves some out lowers the ratio of the validators concerned, which shows when their absences are compared proposer by proposer. And since a nil precommit counts as a signature, a validator that votes nil on every block is paid. Halts, such proposers and such voters are matters for the council's term review, not for payment docking.
 2. **Council treasury** — `council_budget` (oracle-converted), paid to `GlobalVariables.council_account`.
 3. **Foundation treasury** — `foundation_budget` (oracle-converted), paid to `GlobalVariables.foundation_account`.
 4. **Bonded token holders** — a **capped, fee-funded, pro-rata** yield: it accrues only to [[ref: native denom]] bonded through the bonding mechanism of [[DIST-2]](#dist-2-bonding) (subject to `unbonding_period`), pro-rata to each holder's time-weighted bonded amount over the closed epoch (as tracked by a stake-seconds accumulator, so that bonding just before the boundary earns nothing), and hard-capped: a holder's cap for the epoch is its time-weighted bonded amount × `vna_holder_max_yield_rate` × `epoch_length` / 365 days (linear pro-rata of the yearly rate, no compounding, no oracle needed). Per epoch, the payout equals min(pool remainder after budgets, sum of per-holder caps), distributed pro-rata to those amounts; the excess joins the residual. This item applies only while `GlobalVariables.bonding_enabled` is true; otherwise it is skipped and the remainder is burned.
 5. **Residual → burned.** Whatever remains after 1–4 MUST be burned. Burn is not a parameter: it is the automatic pool residual.
 
 The [[ref: native denom]] supply is `GlobalVariables.vna_total_supply` at genesis. Native denom MUST NOT be minted after network launch; the supply is strictly non-increasing.
+
+The [[ref: distribution pool]] account exists from genesis and holds [[ref: native denom]] only: a transfer of any other denom to it MUST be refused, since nothing would ever pay it out or burn it. A direct transfer of native denom to it is accepted and is pool balance like any other, paid out and burned at the next boundary.
 
 If the pool balance is insufficient to cover items 1–3 (bootstrap phase), the available balance MUST be distributed in order (validators first) and the shortfall is covered off-protocol by treasuries or vesting grants — **never by token emission**.
 
@@ -5957,7 +6024,7 @@ If any of these precondition checks fail, [[ref: transaction]] MUST abort.
 - `params`: size of `params` MUST be greater than 0. For each `param` <`key`, `value`>, `key` MUST be one of the Distribution parameters listed above, else abort.
 - `validator_node_budget`, `council_budget` and `foundation_budget`, if updated, MUST be ≥ 0, in [[ref: main fiat currency]].
 - `validator_target_uptime` and `validator_min_uptime`: the resulting values MUST satisfy 0 ≤ `validator_min_uptime` ≤ `validator_target_uptime` ≤ 1, else abort.
-- `foundation_account`, if updated, MUST be a valid account.
+- `foundation_account`, if updated, MUST be a valid account that can receive [[ref: native denom]] and spend it: it MUST NOT be the [[ref: distribution pool]] account, nor an account of a module of the chain from which no message can move funds. Paid to the pool, the foundation budget would never leave it; paid to such a module account, it would be locked.
 - `vna_holder_max_yield_rate`, if updated, MUST be ≥ 0.
 - `unbonding_period`, if updated, MUST be a duration greater than 0.
 - `bonding_enabled`, if updated, MUST be a boolean. It MUST NOT be set to true before the bonding mechanism of [[DIST-2]](#dist-2-bonding) is specified and the legal review recorded there is completed: this is a condition on the [[ref: governance proposal]], which the protocol cannot verify.
@@ -5984,9 +6051,16 @@ The values in force in a boundary block apply to the payout performed in that bl
 
 Mapping of the auto-renewing `FeeGrant.expiration`: when `period` is set, the cycle boundary maps to the allowance's `period_reset` (the allowance carries NO absolute `x/feegrant` expiration, so it auto-renews until revoked, matching `FeeGrant.expiration`); when `period` is unset, `FeeGrant.expiration` maps to the allowance's absolute expiration. If multiple periods elapse with no activity, the `period_reset` skips ahead per the `x/feegrant` `PeriodicAllowance` rule rather than accumulating each skipped period. Accordingly, `FeeGrant.remaining_spend` MAY be sourced from the underlying allowance's running balance (it tracks the fees the allowance has paid) rather than persisted and decremented as a separate field; the normative requirement is the balance's behaviour (initialize at the limit, decrement per fee payment, reset at the end of each cycle), not its physical storage. It is queryable via the standard `x/feegrant` allowance query. On the `vs_account` path, per-entry `fee_spend_limit` values are **summands** of the account allowance's per-period limit; there is no separate VPR-side fee ledger ([[AUTHZ-CHECK-4]](#authz-check-4-vs-account-fee-grant-checks)). Design rule: **cycling that gates fee payment lives in `x/feegrant` (fee-processing side); the VPR side hard-gates operations only.**
 
-Authority and scope: the `x/feegrant` allowance is created and revoked by the VPR Delegation module **on the corporation's behalf** — from within [[MOD-DE-MSG-1]](#mod-de-msg-1-grant-fee-allowance) / [[MOD-DE-MSG-2]](#mod-de-msg-2-revoke-fee-allowance), which are module calls invoked only after the corporation has authorized the enclosing operation (e.g. the group proposal that authorizes [[MOD-DE-MSG-3]](#mod-de-msg-3-grant-delegate-authorization)); no separate `MsgGrantAllowance` is submitted. Corporation-paid fees apply to delegable transactions signed by a delegate or a VS account, which sets `fee_granter` to the corporation's `policy_address`; operations executed through the corporation's group (`MsgSubmitProposal` → `MsgVote` → `MsgExec`) are paid by the proposer or by the policy account directly and never through a `FeeGrant` entry; a corporation MAY nonetheless grant plain `x/feegrant` allowances from its `policy_address` to its member accounts through its own group proposals, outside this module, which the sponsored-fees rule below and [[NET-FEE-3]](#net-fee-3-gas-cap-for-fee-granted-transactions) cover like any other allowance of a `policy_address`. Because the allowance is an `AllowedMsgAllowance`, **every** message in a fee-granted transaction MUST be in `FeeGrant.msg_types`, or the fee draw is rejected.
+Authority and scope: the `x/feegrant` allowance is created and revoked by the VPR Delegation module **on the corporation's behalf** — from within [[MOD-DE-MSG-1]](#mod-de-msg-1-grant-fee-allowance) / [[MOD-DE-MSG-2]](#mod-de-msg-2-revoke-fee-allowance), which are module calls invoked only after the corporation has authorized the enclosing operation (e.g. the group proposal that authorizes [[MOD-DE-MSG-3]](#mod-de-msg-3-grant-delegate-authorization)); no separate `MsgGrantAllowance` is submitted. Corporation-paid fees apply to delegable transactions signed by a delegate or a VS account, which sets `fee_granter` to the corporation's `policy_address`; operations executed through the corporation's group (`MsgSubmitProposal` → `MsgVote` → `MsgExec`) are paid by the proposer or by the policy account directly and never through a `FeeGrant` entry; a corporation MAY nonetheless grant plain `x/feegrant` allowances from its `policy_address` to its member accounts through its own group proposals, outside this module, which the two rules below and [[NET-FEE-3]](#net-fee-3-gas-cap-for-fee-granted-transactions) cover like any other allowance of a `policy_address`. Because the allowance is an `AllowedMsgAllowance`, **every** message in a fee-granted transaction MUST be in `FeeGrant.msg_types`, or the fee draw is rejected.
 
-**Sponsored fees:** when the fee `granter` named by a transaction is the `policy_address` of a `Corporation` `co` whose active sponsor `sp` ([[FUND-CHECK]](#fund-check-funding-account-resolution)) has `covers_fees` true, the fee-deduction step MUST proceed in this order: (1) the corporation's own allowance to the signer MUST accept the draw as above, and the network bounds MUST hold (the fee to deduct is the required fee of [[NET-FEE-2]](#net-fee-2-required-fee); the gas cap of [[NET-FEE-3]](#net-fee-3-gas-cap-for-fee-granted-transactions) applies, since the payer is not the signer); (2) `sp.policy_address` MUST have a spendable balance of at least that fee, checked **before** anything is consumed, so that a sponsor that cannot pay is not charged against its `fee_spend_limit`; (3) the sponsor's allowance granted by `sp.policy_address` to `co.policy_address` ([[MOD-DE-MSG-10]](#mod-de-msg-10-grant-sponsorship)) is consumed; (4) the fee is debited from `sp.policy_address`. If step 2 or 3 fails, the fee is debited from `co.policy_address` as above, and the transaction is rejected if that account cannot pay. Both allowances are consumed on a sponsored payment: the corporation's own caps and message filters stay in force, and the stricter of the two caps wins. A transaction whose handler aborts after the sponsor paid is not refunded, exactly as for a corporation-paid fee: the network bounds and the sponsor's periodic budget bound that exposure. Realization: a VPR-specific fee-deduction decorator replacing the standard one in the ante handler, which resolves `co` from the fee `granter` (the lookup of [[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check)); a rejected transaction leaves no state change, so neither allowance is consumed on rejection. Nothing else in fee processing changes, and no allowance of the sponsored corporation is rewritten when its sponsor changes. Transactions executed through the corporation's group are covered the same way when the group has granted plain allowances from its `policy_address` to its member accounts.
+**A corporation pays only for its own messages:** when the fee `granter` named by a transaction is the `policy_address` of a `Corporation` `co`, whatever the allowance that would pay (the allowance of a `FeeGrant` of this module, that of a VS account, a plain allowance granted to a member account), every message of the transaction MUST act for `co`. Otherwise the fee draw MUST be refused, before any allowance is consumed, and the transaction is not included in a block ([[NET-FEE-2]](#net-fee-2-required-fee)). A message acts for `co` when it is:
+
+- a VPR message whose `corporation` field is `co.policy_address`, or [[MOD-GF-MSG-4]](#mod-gf-msg-4-accept-corporation-governance-framework) Accept Corporation Governance Framework whose `corporation_id` is `co.id`; or
+- a message of the group module that targets the group of `co`, its group policy or a proposal of that policy (`MsgSubmitProposal`, `MsgVote`, `MsgExec`, `MsgWithdrawProposal`, `MsgLeaveGroup`).
+
+A message that acts for another corporation or for none does not qualify: a VPR message that names another `corporation`, [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation) Create Corporation, a message that creates a group, a proposal or a vote in another group, a message of any other module. The messages carried by a proposal are not examined: they are executed by the policy account of the group that voted them. An allowance filters by message type only; this rule is what binds the payer to the corporation the messages act for, so that a delegate of two corporations cannot make one pay for the other, and that neither a corporation nor, through it, its sponsor pays for what a member does in another group. Realization: the fee-deduction decorator of the sponsored-fees rule below, which resolves `co` from the fee `granter`; the check runs whether or not `co` has a sponsor.
+
+**Sponsored fees:** when the fee `granter` named by a transaction is the `policy_address` of a `Corporation` `co` whose active sponsor `sp` ([[FUND-CHECK]](#fund-check-funding-account-resolution)) has `covers_fees` true, the fee-deduction step MUST proceed in this order: (1) the corporation's own allowance to the signer MUST accept the draw as above, and the network bounds MUST hold (the fee to deduct is the required fee of [[NET-FEE-2]](#net-fee-2-required-fee); the gas cap of [[NET-FEE-3]](#net-fee-3-gas-cap-for-fee-granted-transactions) applies, since the payer is not the signer); (2) `sp.policy_address` MUST have a spendable balance of at least that fee, checked **before** anything is consumed, so that a sponsor that cannot pay is not charged against its `fee_spend_limit`; (3) the sponsor's allowance granted by `sp.policy_address` to `co.policy_address` ([[MOD-DE-MSG-10]](#mod-de-msg-10-grant-sponsorship)) is consumed; (4) the fee is debited from `sp.policy_address`. If step 2 or 3 fails, the fee is debited from `co.policy_address` as above, and, if that account cannot pay, the transaction is not included in a block ([[NET-FEE-2]](#net-fee-2-required-fee)). Both allowances are consumed on a sponsored payment: the corporation's own caps and message filters stay in force, and the stricter of the two caps wins. A transaction whose handler aborts after the sponsor paid is not refunded, exactly as for a corporation-paid fee: the network bounds and the sponsor's periodic budget bound that exposure. Realization: a VPR-specific fee-deduction decorator replacing the standard one in the ante handler, which resolves `co` from the fee `granter` (the lookup of [[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check)); a rejected transaction leaves no state change, so neither allowance is consumed on rejection. Nothing else in fee processing changes, and no allowance of the sponsored corporation is rewritten when its sponsor changes. Transactions executed through the corporation's group are covered the same way when the group has granted plain allowances from its `policy_address` to its member accounts.
 
 #### [MOD-DE-MSG-1] Grant Fee Allowance
 
@@ -6295,7 +6369,7 @@ if any of these conditions is not satisfied, [[ref: transaction]] MUST abort.
 - `signer` (account): (Signer) the message is executed by the corporation's group policy account; [[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check) MUST pass for `signer`.
 - let `co` be the `Corporation` entry resolved from the message's `signer` account (the sponsor).
 - `sponsored_corporation_id`: a `Corporation` entry MUST exist with this `id`, and it MUST differ from `co.id`.
-- the `policy_address` of that corporation MUST NOT be the `grantee` of a `FeeGrant` of `co`, nor the `vs_account` of a `VerifiableService` entry of `co`, nor, when no `Sponsorship` entry exists for (`co.id`, `sponsored_corporation_id`) or the existing one has `covers_fees` false, the grantee of any `x/feegrant` allowance granted by `co.policy_address`, else abort: the sponsorship allowance and another allowance would share the one (granter, grantee) slot of x/feegrant (when the existing sponsorship covers fees, the allowance in the slot is its own, and the re-grant replaces it).
+- the `policy_address` of that corporation MUST NOT be the `grantee` of a `FeeGrant` of `co` that has not ended by expiry (an entry whose `period` is unset and whose `expiration` is not later than `now()` has ended and blocks nothing, as for [[MOD-DE-MSG-1]](#mod-de-msg-1-grant-fee-allowance)), nor the `vs_account` of a `VerifiableService` entry of `co`, nor, when no `Sponsorship` entry exists for (`co.id`, `sponsored_corporation_id`) or the existing one has `covers_fees` false, the grantee of any `x/feegrant` allowance granted by `co.policy_address`, else abort: the sponsorship allowance and another allowance would share the one (granter, grantee) slot of x/feegrant (when the existing sponsorship covers fees, the allowance in the slot is its own, and the re-grant replaces it).
 - if a `Sponsorship` entry `s` already exists with `s.sponsor_corporation_id` = `co.id` and `s.sponsored_corporation_id` = `sponsored_corporation_id`, the new terms MUST be at least as generous as the current ones, else abort with an error indicating that the sponsorship must be revoked first: `period` MUST be unchanged; `msg_types` MUST be absent or a superset of `s.msg_types` (absent counts as all); `spend_limit` MUST be absent or, for every denom of `s.spend_limit`, at least `s.spend_limit` (an absent `s.spend_limit` cannot be set); `expiration` MUST be null or later than `s.expiration` (a null `s.expiration` cannot be set); `covers_fees` MUST NOT change from true to false; when `s.covers_fees` is true, `fee_spend_limit` MUST be absent or at least `s.fee_spend_limit` per denom (an absent `s.fee_spend_limit` cannot be set); when it is false, any `fee_spend_limit` is accepted with `covers_fees` true.
 - `msg_types`, if specified: MUST be a non-empty list of message types among those of [[MOD-AC-MSG-1]](#mod-ac-msg-1-start-onboarding), [[MOD-AC-MSG-2]](#mod-ac-msg-2-renew-onboarding), [[MOD-AC-MSG-10]](#mod-ac-msg-10-record-credential-issuance), [[MOD-AC-MSG-16]](#mod-ac-msg-16-record-credential-presentation), [[MOD-TD-MSG-6]](#mod-td-msg-6-repay-slash), [[MOD-VS-MSG-1]](#mod-vs-msg-1-register-verifiable-service) and [[MOD-ES-MSG-1]](#mod-es-msg-1-create-ecosystem) (the list of the [Sponsorship](#sponsorship) entity).
 - `spend_limit`, if specified: MUST be a list of valid DenomAmounts.
@@ -6355,6 +6429,37 @@ Method execution MUST perform the following tasks in a [[ref: transaction]], and
 - if `sponsored.sponsor_corporation_id` = `co.id`: set `sponsored.sponsor_corporation_id` to null.
 
 > Note: revocation is immediate: the next fund movement of the sponsored corporation falls back to its own `policy_address` ([[FUND-CHECK-1]](#fund-check-1-debit)) and its next fee deduction to its own `FeeGrant`. Escrows already funded by the sponsor keep it as refund target (`Accreditation.onboarding_funding_account`). Open slash debts of the sponsored corporation are its own and remain open. Revocation is the only way to reduce the terms of a sponsorship: after it, a new grant needs a new election by the sponsored corporation.
+
+#### [MOD-DE-MSG-12] Update Module Parameters
+
+Update the Delegation parameters of [[GLO]](#glo-global-variables): `vs_account_fee_period`.
+
+Can only be executed through a [[ref: governance proposal]].
+
+##### [MOD-DE-MSG-12-1] Update Module Parameters parameters
+
+- `signer` (account) (*mandatory*): (Signer) the [[ref: council account]] (`GlobalVariables.council_account`): this method is executed only through a [[ref: governance proposal]].
+- `params` (KeySet<String, String>): the parameters to update and their values.
+
+##### [MOD-DE-MSG-12-2] Update Module Parameters precondition checks
+
+If any of these precondition checks fail, [[ref: transaction]] MUST abort.
+
+###### [MOD-DE-MSG-12-2-1] Update Module Parameters basic checks
+
+- `signer` MUST be `GlobalVariables.council_account`, else abort.
+- `params`: size of `params` MUST be greater than 0. For each `param` <`key`, `value`>, `key` MUST be one of the Delegation parameters of [[GLO]](#glo-global-variables), else abort: a module changes its own groups only, and no message changes the immutable parameters nor the Network governance group ([GlobalVariables](#globalvariables)).
+- `vs_account_fee_period`, if updated, MUST be a duration > 0, else abort. The new value applies to the allowances granted or adjusted afterwards ([[MOD-DE-MSG-5-5]](#mod-de-msg-5-5-adjust-vs-account-fee-allowance)): the allowance of a VS account keeps the period it was granted with until the fee contribution of one of its entries next changes, so allowances with the former period and with the new one coexist meanwhile, each a cap over its own period. The amounts are not rescaled: a contribution set for the former period applies as it is to the new one, so a corporation reviews the contributions of its entries after a change of the period.
+
+###### [MOD-DE-MSG-12-2-2] Update Module Parameters fee checks
+
+provided transaction fees MUST be sufficient for execution.
+
+##### [MOD-DE-MSG-12-3] Update Module Parameters execution
+
+for each parameter `param` <`key`, `value`> in `params`:
+
+- update parameter set value = `value` where key = `key`.
 
 #### [MOD-DE-QRY-1] List Delegate Authorizations
 
@@ -6440,6 +6545,14 @@ If any of these checks fail, [[ref: query]] MUST fail.
 
 Return a list of `Sponsorship` entries matching the filter criteria, or an empty list if nothing found. Each returned entry MUST carry a derived boolean `active`, true if, and only if, the sponsored corporation's `sponsor_corporation_id` equals the entry's `sponsor_corporation_id` and the entry is not expired, that is the full test of [[FUND-CHECK]](#fund-check-funding-account-resolution).
 
+#### [MOD-DE-QRY-7] List Module Parameters
+
+Anyone CAN execute this method.
+
+##### [MOD-DE-QRY-7-3] List Module Parameters execution
+
+Return the module parameters: `vs_account_fee_period`.
+
 ### Digests Module
 
 The Digests module keeps the [Digest](#digest) entries: the credential digests of schemas whose `credential_anchoring` is REVOCABLE_DIGEST, created by the issuance transaction ([[MOD-AC-MSG-10]](#mod-ac-msg-10-record-credential-issuance)) so that the credential can be revoked ([[MOD-DI-MSG-2]](#mod-di-msg-2-revoke-digest)), and the notarizations of [[MOD-DI-MSG-1]](#mod-di-msg-1-store-digest). An entry lives until its `expires`: at the end of every block, the module deletes the entries whose `expires` is not null and not later than the block time (implementations keep an expiry queue, bucketed by time, written when the entry is created). A credential digest therefore exists exactly while the credential it anchors can be valid, revoked ones included, as a tombstone that stops the identical credential from being re-anchored; after expiry the credential is rejected on its own expiry and its anchoring remains in the transaction history.
@@ -6480,6 +6593,7 @@ if any of these conditions is not satisfied, [[ref: transaction]] MUST abort.
 ###### [MOD-DI-MSG-1-2-2] Store Digest fee checks
 
 - Fee payer MUST have the required [[ref: estimated transaction fees]] in its [[ref: account]];
+- on a direct Msg that creates the entry (no `Digest` entry with this `digest` exists yet), [[FUND-CHECK-1]](#fund-check-1-debit) MUST pass for `co` with the [[ref: native denom]] value of `GlobalVariables.digest_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)), the [[ref: creation fee]] of the digest. The exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a [[ref: creation fee]] is not priced with a stale rate, any more than a mint is. A digest stored for an issuance, when the method is called by [[MOD-AC-MSG-10]](#mod-ac-msg-10-record-credential-issuance), pays no creation fee.
 
 ##### [MOD-DI-MSG-1-3] Store Digest execution of the method
 
@@ -6487,7 +6601,7 @@ Method execution MUST perform the following tasks in a [[ref: transaction]], and
 
 - define `now`: current timestamp.
 - if a `Digest` entry `d` already exists with `d.digest` = `digest`, the method is a no-op (idempotent): execution returns success without modifying state (the existing entry keeps its `vs_id`, `schema_id` and `expires`, even if its owner differs from `co.id`).
-- else create `Digest` entry `d`:
+- else, on a direct Msg, debit the [[ref: native denom]] value of `GlobalVariables.digest_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)) from `co` per [[FUND-CHECK-1]](#fund-check-1-debit) and transfer it to the [[ref: distribution pool]] account; then, on a direct Msg or a module call, create `Digest` entry `d`:
   - set `d.digest` to `digest`.
   - set `d.vs_id` to `vs_id`.
   - set `d.schema_id` to `schema_id` when called by [[MOD-AC-MSG-10]](#mod-ac-msg-10-record-credential-issuance), null on a direct Msg.
@@ -6506,9 +6620,9 @@ This method revokes a digest. It can be executed on behalf of:
 
 Wherever a delegate of a corporation can execute this method, that corporation can also execute it alone through a group proposal.
 
-Revoking a digest is the on-chain revocation mechanism for an individual credential whose issuance was anchored through its issuance transaction ([[MOD-AC-MSG-10]](#mod-ac-msg-10-record-credential-issuance)); revoking the holder's `HOLDER` `Accreditation` entry ([[MOD-AC-MSG-9]](#mod-ac-msg-9-revoke-accreditation)) withdraws trust from every credential of that relationship instead. The authority structure mirrors [[MOD-AC-MSG-9]](#mod-ac-msg-9-revoke-accreditation): the issuer, its grantors and the ecosystem can revoke, and the ecosystem governance framework bounds the use of the ancestor path. Trust resolution of a credential of a REVOCABLE_DIGEST schema whose `Digest` entry, written by its issuance transaction under the issuer's entry, carries a non-null `revoked` timestamp MUST consider the credential revoked as of that timestamp, whichever of these parties set it; an entry stored directly, or anchored under another entry, is not the credential's anchor and is disregarded ([[ref: VT spec]]). Revocation is irreversible.
+Revoking a digest is the on-chain revocation mechanism for an individual credential whose issuance was anchored through its issuance transaction ([[MOD-AC-MSG-10]](#mod-ac-msg-10-record-credential-issuance)); revoking the holder's `HOLDER` `Accreditation` entry ([[MOD-AC-MSG-9]](#mod-ac-msg-9-revoke-accreditation)) withdraws trust from every credential of that relationship instead. The authority structure mirrors [[MOD-AC-MSG-9]](#mod-ac-msg-9-revoke-accreditation): the issuer, its grantors and the ecosystem can revoke, and the ecosystem governance framework bounds the use of the ancestor path. The grantors are those of the issuer's entries at the time of the revocation, not those of the entry the credential was issued under, which the `Digest` entry does not record: a validator under which the issuer onboards later can revoke the credentials the issuer issued before, and a validator whose branch the issuer has left can no longer revoke those issued under it. The ecosystem controller can in every case. Trust resolution of a credential of a REVOCABLE_DIGEST schema whose `Digest` entry, written by its issuance transaction under the issuer's entry, carries a non-null `revoked` timestamp MUST consider the credential revoked as of that timestamp, whichever of these parties set it; an entry stored directly, or anchored under another entry, is not the credential's anchor and is disregarded ([[ref: VT spec]]). Revocation is irreversible.
 
-Since any corporation may store any digest and the first to store it owns it, the Verifiable Trust specification requires the issuer of a credential of a schema whose `credential_anchoring` is DIGEST or REVOCABLE_DIGEST to anchor its digest through the issuance transaction before delivering the credential, so that no other corporation can anchor it first and hold the right to revoke it (under REVOCABLE_DIGEST the issuance transaction then aborts, [[MOD-AC-MSG-10-2]](#mod-ac-msg-10-2-record-credential-issuance-precondition-checks); under DIGEST, where nothing is written, such an entry anchors nothing and trust resolution disregards it).
+Since any corporation may store any digest and the first to store it owns it, the Verifiable Trust specification requires the issuer of a credential of a schema whose `credential_anchoring` is DIGEST or REVOCABLE_DIGEST to anchor its digest through the issuance transaction before delivering the credential, so that no party that receives the credential can anchor its digest first and hold the right to revoke it. The issuance transaction itself is not covered: the digest is public as soon as that transaction is submitted, in the pending transaction and, when it fails, on the ledger, and another corporation can store it before the issuer does or before it retries. Under REVOCABLE_DIGEST the issuance transaction then aborts ([[MOD-AC-MSG-10-2]](#mod-ac-msg-10-2-record-credential-issuance-precondition-checks)), and it aborts for as long as that entry exists, for ever when the entry has no expiry; under DIGEST, where nothing is written, such an entry anchors nothing and trust resolution disregards it. An issuer whose issuance transaction did not succeed, for this reason or for any other, SHOULD therefore change the content of the credential before it sends the transaction again (a new `id`, for instance, as the [[ref: VT spec]] gives), so that the digest is a new one. Nothing is lost by it: the credential has not been delivered.
 
 ##### [MOD-DI-MSG-2-1] Revoke Digest method parameters
 
@@ -6560,6 +6674,37 @@ Method execution MUST perform the following tasks in a [[ref: transaction]], and
 - if `d.revoked` is not null, the method is a no-op (idempotent): execution returns success without modifying state.
 - else set `d.revoked` to `now`, and emit an event carrying `d.digest`, `d.vs_id`, `d.schema_id`, the `accreditation_id` in whose context the message was executed, if any, and `now`.
 
+#### [MOD-DI-MSG-3] Update Module Parameters
+
+Update the Digests parameters of [[GLO]](#glo-global-variables): `digest_creation_fee`.
+
+Can only be executed through a [[ref: governance proposal]].
+
+##### [MOD-DI-MSG-3-1] Update Module Parameters parameters
+
+- `signer` (account) (*mandatory*): (Signer) the [[ref: council account]] (`GlobalVariables.council_account`): this method is executed only through a [[ref: governance proposal]].
+- `params` (KeySet<String, String>): the parameters to update and their values.
+
+##### [MOD-DI-MSG-3-2] Update Module Parameters precondition checks
+
+If any of these precondition checks fail, [[ref: transaction]] MUST abort.
+
+###### [MOD-DI-MSG-3-2-1] Update Module Parameters basic checks
+
+- `signer` MUST be `GlobalVariables.council_account`, else abort.
+- `params`: size of `params` MUST be greater than 0. For each `param` <`key`, `value`>, `key` MUST be one of the Digests parameters of [[GLO]](#glo-global-variables), else abort: a module changes its own groups only, and no message changes the immutable parameters nor the Network governance group ([GlobalVariables](#globalvariables)).
+- `digest_creation_fee`, if updated, MUST be ≥ 0, else abort.
+
+###### [MOD-DI-MSG-3-2-2] Update Module Parameters fee checks
+
+provided transaction fees MUST be sufficient for execution.
+
+##### [MOD-DI-MSG-3-3] Update Module Parameters execution
+
+for each parameter `param` <`key`, `value`> in `params`:
+
+- update parameter set value = `value` where key = `key`.
+
 #### [MOD-DI-QRY-1] Get Digest
 
 Anyone CAN execute this method.
@@ -6594,6 +6739,14 @@ Return found `Digest` entry (if any) matching `digest`.
   }
 }
 ```
+
+#### [MOD-DI-QRY-2] List Module Parameters
+
+Anyone CAN execute this method.
+
+##### [MOD-DI-QRY-2-3] List Module Parameters execution
+
+Return the module parameters: `digest_creation_fee`.
 
 ### Exchange Rate Module
 
@@ -6656,7 +6809,7 @@ If any of the following conditions is not satisfied, [[ref: transaction]] MUST a
   - The pair `(base_asset_type, base_asset, quote_asset_type, quote_asset)` MUST be unique in storage. If an entry already exists, execution MUST abort.
 
 - **Rate validity**
-  - `rate` MUST be strictly greater than 0.
+  - `rate` MUST be at least 10000: `rate_scale` is chosen so that the stored number has at least five digits. A rate moves by whole units of the stored number, and on a smaller number a step of one unit is larger than a circuit breaker allows ([[MOD-XR-MSG-4]](#mod-xr-msg-4-grant-exchange-rate-authorization)).
   - `rate_scale` MUST be at most 18 (the ledger precision).
 
 - **validity_duration**
@@ -6677,6 +6830,8 @@ Create `ExchangeRate` entry `xr`:
 - `xr.quote_asset` = `quote_asset`
 - `xr.rate` = `rate`
 - `xr.rate_scale` = `rate_scale`
+- `xr.anchor_rate` = `rate`
+- `xr.anchor_epoch` = the number of the [[ref: epoch]] the block timestamp falls in ([Trust Unit Index](#trust-unit-index))
 - `xr.validity_duration` = `validity_duration`
 - `xr.expires` = block timestamp + `validity_duration`
 - `xr.state` = false
@@ -6711,7 +6866,7 @@ If any of the following conditions is not satisfied, [[ref: transaction]] MUST a
   - An `ExchangeRateAuthorization` `xrauthz` MUST exist where `xrauthz.xr_id` = `id` and `xrauthz.feeder` = `signer`.
   - `xrauthz.expiration` MUST be in the future (`now() < xrauthz.expiration`).
   - If `xrauthz.min_interval` is set, then `now() - xr.updated` MUST be greater than or equal to `xrauthz.min_interval`.
-  - If `xrauthz.max_deviation_bps` is set, then `|rate - xr.rate| * 10000` MUST be less than or equal to `xrauthz.max_deviation_bps * xr.rate` (i.e., the relative change between the new `rate` and `xr.rate` MUST NOT exceed `xrauthz.max_deviation_bps` basis points). Both values share the same `xr.rate_scale`, since `MOD-XR-MSG-2` does not update the scale.
+  - Circuit breaker. Let `e` be the number of the [[ref: epoch]] the block time falls in ([Trust Unit Index](#trust-unit-index)), and `anchor` the rate at the start of that epoch: `xr.anchor_rate` if `xr.anchor_epoch` = `e`, else `xr.rate` (no update was made yet in this epoch). If `xrauthz.max_deviation_bps` is set, then both `rate * 10000` ≤ `anchor * (10000 + xrauthz.max_deviation_bps)` and `anchor * 10000` ≤ `rate * (10000 + xrauthz.max_deviation_bps)` MUST hold (i.e., the new `rate` is at most (1 + `xrauthz.max_deviation_bps` / 10000) times the rate at the start of the epoch and at least that rate divided by the same factor, whatever the updates already made in the epoch). Both values share the same `xr.rate_scale`, since `MOD-XR-MSG-2` does not update the scale. The products of this check MUST be computed exactly, without overflow: for a large `rate` they do not fit in 64 bits. When `anchor` × `xrauthz.max_deviation_bps` is lower than 10000, a step of one unit already exceeds the bound and no update is accepted: the entry is then rescaled ([[MOD-XR-MSG-7]](#mod-xr-msg-7-rescale-exchange-rate)).
 
 ###### [MOD-XR-MSG-2-2-2] Update Exchange Rate fee checks
 
@@ -6719,8 +6874,9 @@ Fee payer MUST have sufficient [[ref: estimated transaction fees]].
 
 ##### [MOD-XR-MSG-2-3] Update Exchange Rate execution of the method
 
-Load `ExchangeRate` `xr`.
+Load `ExchangeRate` `xr`. Let `e` be the number of the [[ref: epoch]] the block time falls in.
 
+- if `xr.anchor_epoch` differs from `e`: set `xr.anchor_rate` = `xr.rate` (the rate this update replaces, which was the rate at the start of epoch `e`) and `xr.anchor_epoch` = `e`
 - `xr.rate` = `rate`
 - `xr.expires` = block time + `xr.validity_duration`
 - `xr.updated` = block time
@@ -6771,8 +6927,8 @@ The **Grant Exchange Rate Authorization** method creates (or updates) an `Exchan
 - `xr_id` (uint64) (*mandatory*): id of the target `ExchangeRate`.
 - `feeder` (account) (*mandatory*): the account receiving the authorization.
 - `expiration` (timestamp) (*mandatory*): authorization end-of-life.
-- `min_interval` (duration) (*optional*): minimum time between two successive [[MOD-XR-MSG-2]](#mod-xr-msg-2-update-exchange-rate) calls on the entry (measured on `xr.updated`).
-- `max_deviation_bps` (uint32) (*conditional*): maximum relative change per update, in basis points; mandatory when `xr_id` is the [[XRG]](#xrg-genesis-exchange-rate) entry.
+- `min_interval` (duration) (*conditional*): minimum time between two successive [[MOD-XR-MSG-2]](#mod-xr-msg-2-update-exchange-rate) calls on the entry (measured on `xr.updated`); mandatory when `xr_id` is the [[XRG]](#xrg-genesis-exchange-rate) entry.
+- `max_deviation_bps` (uint32) (*conditional*): maximum move of the rate within an [[ref: epoch]], in basis points: up or down by the factor (1 + `max_deviation_bps` / 10000) from its value at the start of the epoch; mandatory when `xr_id` is the [[XRG]](#xrg-genesis-exchange-rate) entry.
 
 ##### [MOD-XR-MSG-4-2] Grant Exchange Rate Authorization precondition checks
 
@@ -6789,8 +6945,9 @@ If any of the following conditions is not satisfied, [[ref: transaction]] MUST a
 - `xr_id` MUST refer to an existing `ExchangeRate` entry.
 - `feeder` MUST be a valid account.
 - `expiration` MUST be in the future.
-- `min_interval`, if specified, MUST be a valid, strictly positive duration.
+- `min_interval`, if specified, MUST be a valid, strictly positive duration; it MUST be specified when `xr_id` is the [[XRG]](#xrg-genesis-exchange-rate) entry.
 - `max_deviation_bps`, if specified, MUST be strictly greater than `0` and less than or equal to `10000`; it MUST be specified when `xr_id` is the [[XRG]](#xrg-genesis-exchange-rate) entry.
+- if `max_deviation_bps` is specified, `xr.rate` × `max_deviation_bps` MUST be at least 10000, else abort: under that bound the rate could not move by one unit. The entry is rescaled first ([[MOD-XR-MSG-7]](#mod-xr-msg-7-rescale-exchange-rate)).
 
 ###### [MOD-XR-MSG-4-2-2] Grant Exchange Rate Authorization fee checks
 
@@ -6839,6 +6996,43 @@ Fee payer MUST have sufficient [[ref: estimated transaction fees]].
 ##### [MOD-XR-MSG-5-3] Revoke Exchange Rate Authorization execution of the method
 
 - Delete `ExchangeRateAuthorization` entry for (`xr_id`, `feeder`).
+
+#### [MOD-XR-MSG-7] Rescale Exchange Rate
+
+The **Rescale Exchange Rate** method changes the number of decimal digits of an `ExchangeRate` entry and scales the stored numbers accordingly, so that the value of the rate is unchanged. It is the remedy when a price has moved so far from the one the entry was created at that the stored number no longer suits it: too small, it moves in steps larger than a circuit breaker allows; too large, it no longer fits its field.
+
+- Only a [[ref: governance proposal]] CAN execute this method.
+
+##### [MOD-XR-MSG-7-1] Rescale Exchange Rate method parameters
+
+- `signer` (account) (*mandatory*): (Signer) the [[ref: council account]] (`GlobalVariables.council_account`): this method is executed only through a [[ref: governance proposal]].
+- `id` (uint64) (*mandatory*): id of the exchange rate.
+- `rate_scale` (uint32) (*mandatory*): the new number of decimal digits.
+
+##### [MOD-XR-MSG-7-2] Rescale Exchange Rate precondition checks
+
+If any of these precondition checks fail, [[ref: transaction]] MUST abort.
+
+###### [MOD-XR-MSG-7-2-1] Rescale Exchange Rate basic checks
+
+- `signer` MUST be `GlobalVariables.council_account`, else abort.
+- if a mandatory parameter is not present, method MUST abort.
+- `id` MUST refer to an existing `ExchangeRate` entry `xr`.
+- `rate_scale` MUST be at most 18 and MUST differ from `xr.rate_scale`.
+- let `d` = `rate_scale` − `xr.rate_scale`. If `d` is positive, `xr.rate` × 10^`d` and `xr.anchor_rate` × 10^`d` MUST fit in a uint64, else abort. If `d` is negative, `xr.rate` / 10^(−`d`) and `xr.anchor_rate` / 10^(−`d`), each rounded down, MUST be at least 10000, else abort: the digits dropped are those the rate no longer needs.
+
+###### [MOD-XR-MSG-7-2-2] Rescale Exchange Rate fee checks
+
+Fee payer MUST have sufficient [[ref: estimated transaction fees]].
+
+##### [MOD-XR-MSG-7-3] Rescale Exchange Rate execution of the method
+
+Load `ExchangeRate` `xr`.
+
+- if `d` is positive: set `xr.rate` = `xr.rate` × 10^`d` and `xr.anchor_rate` = `xr.anchor_rate` × 10^`d`; else set `xr.rate` = `xr.rate` / 10^(−`d`) and `xr.anchor_rate` = `xr.anchor_rate` / 10^(−`d`), each rounded down.
+- set `xr.rate_scale` = `rate_scale`.
+
+`xr.updated`, `xr.expires`, `xr.anchor_epoch` and `xr.state` are unchanged: the method changes how the rate is written, not the rate, and the circuit breaker of the following updates works on the scaled numbers. The method MUST emit an event carrying `xr.id`, the former and the new `rate_scale`, `xr.rate` and `xr.anchor_rate`.
 
 #### [MOD-XR-QRY-1] Get Exchange Rate
 
@@ -6940,7 +7134,7 @@ If the corresponding `ExchangeRate` entry is expired, disabled or missing, the c
 ::: warning
 
 - Conversions use base units only: the ISO-4217 minor unit for FIAT, the base denomination for COIN.
-- Integer arithmetic MUST be used.
+- Integer arithmetic MUST be used, and the product `amount × rate` MUST be computed exactly, without overflow, before the division: for a large `rate` it does not fit in 64 bits, while the result does.
 - `quote_amount = floor(base_amount × rate / 10^rate_scale)`.
 - Expired rates MUST NOT be used.
 
@@ -6989,7 +7183,7 @@ Return the list of the existing parameters and their values.
 
 ### Verifiable Service Module
 
-The Verifiable Service module keeps the [VerifiableService](#verifiableservice) entries: the registration of every [[ref: VID]] known to the VPR, its owner [[ref: corporation]], its VS account and that account's configuration. All other entities that bind an identifier reference these entries by `vs_id` (see [VID ownership](#vid-ownership)). The identifier of a corporation is registered by [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation) in the same transaction as the corporation; every other identifier is registered here.
+The Verifiable Service module keeps the [VerifiableService](#verifiableservice) entries: the registration of every [[ref: VID]] known to the VPR, its owner [[ref: corporation]], its VS account and that account's configuration. All other entities that bind an identifier reference these entries by `vs_id` (see [VID ownership](#vid-ownership)). The identifier of a corporation MAY be registered by [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation) in the same transaction as the corporation; every other identifier is registered here.
 
 #### [MOD-VS-MSG-1] Register Verifiable Service
 
@@ -7018,15 +7212,15 @@ If any of these precondition checks fail, [[ref: transaction]] MUST abort.
 - if a mandatory parameter is not present, method MUST abort.
 - `corporation` (account): MUST be the `policy_address` of a registered corporation ([[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check)), authenticated by the `signer`'s authorization ([[AUTHZ-CHECK]](#authz-check-common-authorization-and-fee-grant-checks)) or, on the group-proposal path, as the executing policy account.
 - `signer` (account): (Signer) signature must be verified. If `signer` is the `corporation` account (group-proposal path), [[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check) MUST pass for `corporation`; else [[AUTHZ-CHECK]](#authz-check-common-authorization-and-fee-grant-checks) MUST pass for this (`corporation`, `signer`) pair and this message type.
-- `vid` (string) (*mandatory*): MUST be a URI conforming to [[spec-norm:RFC3986]], at most 512 characters.
-- `vid` MUST NOT be the current `vid` of any existing `VerifiableService` entry; else method MUST abort ([VID ownership](#vid-ownership)).
+- `vid` (string) (*mandatory*): MUST have the form of an identifier ([VerifiableService](#verifiableservice), `vid`): in this version, a DID of at most 512 characters, not a DID URL; else abort.
+- `vid` MUST be neither the `vid` nor the `reserved_vid` of any existing `VerifiableService` entry; else method MUST abort ([VID ownership](#vid-ownership)).
 - `TrustDeposit[co.id]`, if it exists, MUST have `unrepaid_slash` = 0 and `excluded` false, else abort: a [[ref: barred]] corporation registers no service entry.
 - VS Account Authorization parameters: if any of `vs_account_*` parameters is provided, `vs_account_msg_types` MUST also be provided and `vs_account` MUST NOT be null, else abort. If `vs_account_msg_types` is provided, it MUST be a non-empty list of the permitted message types of `VerifiableService.msg_types`; if `vs_account_fee_spend_limit` is provided, every amount MUST be strictly positive; if `vs_account_period` is provided, `vs_account_spend_limit` MUST be provided.
 - if `vs_account` is provided: it MUST NOT be `co.policy_address` ([[MOD-DE-MSG-5-2]](#mod-de-msg-5-2-set-vs-account-authorization-basic-checks)), no `DelegateAuthorization` `dauthz` where `dauthz.corporation_id` = `co.id` and `dauthz.delegate` = `vs_account` MUST exist, and no `VerifiableService` entry owned by another corporation MAY have `vs_account` as its `vs_account` (a VS account cannot serve several corporations, see [[MOD-DE-MSG-5-2]](#mod-de-msg-5-2-set-vs-account-authorization-basic-checks)).
 
 ###### [MOD-VS-MSG-1-2-2] Register Verifiable Service fee checks
 
-Fee payer MUST have the required [[ref: estimated transaction fees]] in its [[ref: account]], and [[FUND-CHECK-1]](#fund-check-1-debit) MUST pass for `co` with the [[ref: native denom]] value of `GlobalVariables.vs_registration_deposit` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)). The exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a deposit is not priced with a stale rate, any more than a mint is.
+Fee payer MUST have the required [[ref: estimated transaction fees]] in its [[ref: account]], and [[FUND-CHECK-1]](#fund-check-1-debit) MUST pass for `co` with the [[ref: native denom]] value of `GlobalVariables.vs_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)), the [[ref: creation fee]] of the entry. The exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a [[ref: creation fee]] is not priced with a stale rate, any more than a mint is.
 
 ##### [MOD-VS-MSG-1-3] Register Verifiable Service execution
 
@@ -7034,12 +7228,13 @@ If all precondition checks passed, method is executed.
 
 Method execution MUST perform the following tasks in a [[ref: transaction]], and rollback if any error occurs.
 
-- debit the [[ref: native denom]] value of `GlobalVariables.vs_registration_deposit` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)) from `co` per [[FUND-CHECK-1]](#fund-check-1-debit) and transfer it to the [[ref: distribution pool]] account; the deposit is never refunded.
+- debit the [[ref: native denom]] value of `GlobalVariables.vs_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)) from `co` per [[FUND-CHECK-1]](#fund-check-1-debit) and transfer it to the [[ref: distribution pool]] account.
 - create and persist a new `VerifiableService` entry `vs`:
 
 - `vs.id`: auto-incremented uint64
 - `vs.corporation_id`: `co.id`
 - `vs.vid`: `vid`
+- `vs.reserved_vid`: null
 - `vs.vs_account`: `vs_account`
 - `vs.created`: current timestamp
 
@@ -7055,11 +7250,13 @@ If `vs_account_msg_types` is provided, set the entry's VS account configuration 
 
 The method MUST emit an event carrying `vs.id`, `vs.vid` and `co.id`, so that indexers learn the identifier without a query.
 
-> Note: registration is a declaration. The VPR never resolves `vid` and never verifies that `corporation` controls the identifier; trust in a registered service comes from the credentials its DID Document presents, verified by the [[ref: VT spec]] trust resolution. The registration fee is a state fee: it prices the entry and is not refunded; a registration that violates the governance framework is sanctioned on the corporation's trust deposit ([[MOD-TD-MSG-5]](#mod-td-msg-5-slash-trust-deposit)).
+> Note: registration is a declaration. The VPR never resolves `vid` and never verifies that `corporation` controls the identifier; trust in a registered service comes from the credentials its DID Document presents, verified by the [[ref: VT spec]] trust resolution. The [[ref: creation fee]] prices the entry and is not refunded; a registration that violates the governance framework is sanctioned on the corporation's trust deposit ([[MOD-TD-MSG-5]](#mod-td-msg-5-slash-trust-deposit)).
+
+> Note: a delegate that executes this method, or [[MOD-VS-MSG-2]](#mod-vs-msg-2-update-verifiable-service), chooses the VS account of the entry and its configuration, operation budget included. The `spend_limit` of the delegate's own authorization counts only what these two methods debit, the [[ref: creation fee]] of an entry or of a reserved identifier: it does not bound what the VS account then spends for the corporation, which is bounded by the `vs_account_spend_limit` the delegate gave, and by nothing when it gave none. Revoking the delegate's authorization ([[MOD-DE-MSG-4]](#mod-de-msg-4-revoke-delegate-authorization)) leaves the entries it configured, and their VS accounts, as they are. A corporation that wants no such power in the hands of a delegate grants these two message types to nobody and configures its VS accounts through group proposals.
 
 #### [MOD-VS-MSG-2] Update Verifiable Service
 
-Any authorized [[ref: delegate]] CAN execute this method on behalf of a `corporation`, and the `corporation` CAN execute it alone through a group proposal. It sets, replaces or clears the VS account of an entry together with its configuration.
+Any authorized [[ref: delegate]] CAN execute this method on behalf of a `corporation`, and the `corporation` CAN execute it alone through a group proposal. It sets, replaces or clears the VS account of an entry together with its configuration. It also sets, replaces or clears the reserved identifier of the entry, the identifier a rotation will give it ([[MOD-VS-MSG-3]](#mod-vs-msg-3-rotate-verifiable-identifier)).
 
 ##### [MOD-VS-MSG-2-1] Update Verifiable Service parameters
 
@@ -7068,6 +7265,7 @@ Any authorized [[ref: delegate]] CAN execute this method on behalf of a `corpora
 - `vs_id` (uint64) (*mandatory*): id of the `VerifiableService` entry to update.
 - `vs_account` (account) (*optional*): the new VS account, or the current one when only the configuration changes. Null clears the VS account together with its configuration and budget: the entry keeps its `Accreditation` entries, but no exchange can be recorded for it until one is set again.
 - the VS Account Authorization parameters of [[MOD-VS-MSG-1-1]](#mod-vs-msg-1-1-register-verifiable-service-parameters), with the same semantics: presence of `vs_account_msg_types` triggers the whole group, budget included, and implies that `vs_account` is provided; the configuration is then applied incrementally by [[MOD-DE-MSG-5]](#mod-de-msg-5-set-vs-account-authorization), unchanged values leaving the budget balance and the fee allowance untouched. If `vs_account_msg_types` is not provided, no other parameter of the group MAY be, and the configuration and budget are cleared, whether or not `vs_account` is provided.
+- `reserved_vid` (string) (*optional*): the reserved identifier the entry holds after this update. As for `vs_account`, the current value is repeated to keep it: a different string replaces it, and an absent value clears it and frees the string for any other entry. A string that is new to the entry pays `GlobalVariables.vs_creation_fee`, the price of holding an identifier.
 
 ##### [MOD-VS-MSG-2-2] Update Verifiable Service precondition checks
 
@@ -7080,10 +7278,11 @@ If any of these precondition checks fail, [[ref: transaction]] MUST abort.
 - `signer` (account): (Signer) signature must be verified. If `signer` is the `corporation` account (group-proposal path), [[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check) MUST pass for `corporation`; else [[AUTHZ-CHECK]](#authz-check-common-authorization-and-fee-grant-checks) MUST pass for this (`corporation`, `signer`) pair and this message type.
 - `vs_id` (uint64) (*mandatory*): a `VerifiableService` entry `vs` with this id MUST exist and `vs.corporation_id` MUST equal `co.id`; else abort.
 - the VS Account Authorization parameters MUST satisfy the checks of [[MOD-VS-MSG-1-2-1]](#mod-vs-msg-1-2-1-register-verifiable-service-basic-checks), including the policy-address and mutual-exclusion checks on `vs_account` when it is provided.
+- `reserved_vid`, if provided and different from `vs.reserved_vid`: MUST have the form of an identifier ([VerifiableService](#verifiableservice), `vid`), MUST differ from `vs.vid`, and MUST be neither the `vid` nor the `reserved_vid` of any existing `VerifiableService` entry, of this corporation or of another; else abort ([VID ownership](#vid-ownership)).
 
 ###### [MOD-VS-MSG-2-2-2] Update Verifiable Service fee checks
 
-Fee payer MUST have the required [[ref: estimated transaction fees]] in its [[ref: account]].
+Fee payer MUST have the required [[ref: estimated transaction fees]] in its [[ref: account]]. When `reserved_vid` is provided and differs from `vs.reserved_vid`, [[FUND-CHECK-1]](#fund-check-1-debit) MUST pass for `co` with the [[ref: native denom]] value of `GlobalVariables.vs_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)), the [[ref: creation fee]] of the identifier it reserves. The exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a [[ref: creation fee]] is not priced with a stale rate, any more than a mint is.
 
 ##### [MOD-VS-MSG-2-3] Update Verifiable Service execution
 
@@ -7093,18 +7292,21 @@ Method execution MUST perform the following tasks in a [[ref: transaction]], and
 
 - if `vs_account` is null or `vs_account_msg_types` is not provided: call [[MOD-DE-MSG-6]](#mod-de-msg-6-revoke-vs-account-authorization) Revoke VS Account Authorization with `vs_id` (no-op if the entry has no VS account configuration), then set `vs.vs_account` := `vs_account`.
 - else: call [[MOD-DE-MSG-5]](#mod-de-msg-5-set-vs-account-authorization) Set VS Account Authorization with `vs_account` and the parameters, exactly as in [[MOD-VS-MSG-1-3]](#mod-vs-msg-1-3-register-verifiable-service-execution): it changes the account if it differs, keeps the budget balance when the spend limit is unchanged, and adjusts the fee allowance only by the difference. An update that changes nothing writes the entry and nothing else.
+- if `reserved_vid` differs from `vs.reserved_vid` (an absent value counting as null): when it is provided, debit the [[ref: native denom]] value of `GlobalVariables.vs_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)) from `co` per [[FUND-CHECK-1]](#fund-check-1-debit) and transfer it to the [[ref: distribution pool]] account; then set `vs.reserved_vid` := `reserved_vid`, null when absent. The method MUST then emit an event carrying `vs.id`, the former `reserved_vid` and the new one.
 
 > Note: exchanges are recorded for the entry, not for the account ([CredentialIssuance](#credentialissuance), [CredentialPresentation](#credentialpresentation)): an exchange begun under the former VS account is continued by the new one (its transactions are correlated by the `exchange_id`), and the former account can no longer act for this entry.
 
+> Note: this method debits nothing unless it sets a reserved identifier, so the `spend_limit` of a delegate does not limit the VS account configuration it gives; what a delegate can commit the corporation to through it is described in the note that closes [[MOD-VS-MSG-1]](#mod-vs-msg-1-register-verifiable-service).
+
 #### [MOD-VS-MSG-3] Rotate Verifiable Identifier
 
-This method is **not delegable**: the corporation executes it alone through a corporation proposal. It replaces the identifier string of an entry, the identifier through which relying parties trust-resolve the corporation's service: every accreditation of the entry moves to the new identifier with no re-validation, and the trust of relying parties moves to new keys. A delegate may change which account signs for an identifier ([[MOD-VS-MSG-2]](#mod-vs-msg-2-update-verifiable-service)); only the corporation may change the identifier. Every `Corporation`, `Ecosystem` and `Accreditation` entry that references the entry, every accreditation, fee term, deposit and VS account configuration, is unaffected: they reference `vs_id`, never the string. A corporation that needs a fast rotation (a `transition` of 0 after a key compromise) sets the decision policy of its group accordingly.
+This method is **not delegable**: the corporation executes it alone through a corporation proposal. It replaces the identifier string of an entry, the identifier through which relying parties trust-resolve the corporation's service: every accreditation of the entry moves to the new identifier with no re-validation, and the trust of relying parties moves to new keys. A delegate may change which account signs for an identifier and may reserve the identifier a rotation will use ([[MOD-VS-MSG-2]](#mod-vs-msg-2-update-verifiable-service)); only the corporation may change the identifier. The new identifier is not introduced by the proposal: it is the entry's `reserved_vid`, placed there beforehand, and the rotation swaps the two. The proposal names it all the same, so that the group votes for one identifier and gets that one; since the string is already held by the entry, nothing the proposal shows while it is open can be registered by another corporation. Every `Corporation`, `Ecosystem` and `Accreditation` entry that references the entry, every accreditation, fee term, deposit and VS account configuration, is unaffected: they reference `vs_id`, never the string. A corporation that needs a fast rotation (a `transition` of 0 after a key compromise) sets the decision policy of its group accordingly.
 
 ##### [MOD-VS-MSG-3-1] Rotate Verifiable Identifier parameters
 
 - `signer` (account) (*mandatory*): (Signer) the `policy_address` of the corporation, whose group policy account executes this message through a passed proposal. This message carries no `corporation` field: the corporation is its only possible signer.
 - `vs_id` (uint64) (*mandatory*): id of the `VerifiableService` entry whose identifier is rotated.
-- `vid` (string) (*mandatory*): the new identifier string.
+- `vid` (string) (*mandatory*): the new identifier string. It MUST be the `reserved_vid` of the entry.
 - `transition` (duration) (*optional*): length of the transition window during which the former string remains acceptable to trust resolution for credentials issued under it as defined by the [[ref: VT spec]]. Defaults to `GlobalVariables.vid_rotation_max_transition`; 0 ends the former string at once, for instance after a key compromise. The window is carried by the event of this method and applied by indexers; the VPR does not store it.
 
 ##### [MOD-VS-MSG-3-2] Rotate Verifiable Identifier precondition checks
@@ -7117,8 +7319,7 @@ If any of these precondition checks fail, [[ref: transaction]] MUST abort.
 - `signer` (account): (Signer) signature must be verified: the message is executed by the corporation's group policy account.
 - [[AUTHZ-CHECK-5]](#authz-check-5-corporation-registration-check) MUST pass for `signer`; let `co` be the `Corporation` entry it resolves.
 - `vs_id` (uint64) (*mandatory*): a `VerifiableService` entry `vs` with this id MUST exist and `vs.corporation_id` MUST equal `co.id`; else abort.
-- `vid` (string) (*mandatory*): MUST be a URI conforming to [[spec-norm:RFC3986]], at most 512 characters, and MUST differ from `vs.vid`.
-- `vid` MUST NOT be the current `vid` of any existing `VerifiableService` entry; else abort ([VID ownership](#vid-ownership)).
+- `vid` (string) (*mandatory*): `vs.reserved_vid` MUST be set and `vid` MUST equal it, else abort: an entry rotates only to the identifier it reserved ([[MOD-VS-MSG-2]](#mod-vs-msg-2-update-verifiable-service)), whose form and uniqueness were checked when it was reserved. A reserved identifier replaced after the vote makes the proposal fail, and a failed proposal is final ([GOV-3](#network-governance)).
 - `transition` (duration) (*optional*): if provided, MUST be between 0 and `GlobalVariables.vid_rotation_max_transition` (inclusive).
 
 ###### [MOD-VS-MSG-3-2-2] Rotate Verifiable Identifier fee checks
@@ -7132,17 +7333,17 @@ If all precondition checks passed, method is executed.
 Method execution MUST perform the following tasks in a [[ref: transaction]], and rollback if any error occurs.
 
 - define `now`: current timestamp; define `transition_r`: `transition` if provided, else `GlobalVariables.vid_rotation_max_transition`; define `former`: `vs.vid`.
-- set `vs.vid` = `vid`.
+- set `vs.vid` = `vid` and `vs.reserved_vid` = `former`: the two strings are swapped, and no fee is due.
 
-The method MUST emit an event carrying `vs.id`, `former`, `vid` and `transition_until` = `now` + `transition_r`. This event is the only record of the former string: indexers MUST keep it, MUST re-evaluate trust for the entry under the new string and MUST treat `former` as rotated, valid evidence only until `transition_until` and, for credentials of anchored schemas, only for those issued before `now` (a credential of a NO_DIGEST schema, which has no provable issuance time, matches it while the window is open), as specified by the [[ref: VT spec]]. A string rotated away MAY be registered or rotated to again at once, by the same entry or by another; while the window of the former holder is open, trust resolution keeps matching the string to the former holder.
+The method MUST emit an event carrying `vs.id`, `former`, `vid` and `transition_until` = `now` + `transition_r`. This event is the only record of the former string: indexers MUST keep it, MUST re-evaluate trust for the entry under the new string and MUST treat `former` as rotated, valid evidence only until `transition_until` and, for credentials of anchored schemas, only for those issued before `now` (a credential of a NO_DIGEST schema, which has no provable issuance time, matches it while the window is open), as specified by the [[ref: VT spec]]. The former string stays with the entry as its `reserved_vid`: no other entry can register it while the corporation keeps it there, and the corporation can rotate back to it with a new proposal. The corporation releases it by clearing or replacing the reserved identifier ([[MOD-VS-MSG-2]](#mod-vs-msg-2-update-verifiable-service)), and SHOULD NOT do so before `transition_until`; a released string MAY be registered by another entry at once, and while the window of the former holder is open, trust resolution keeps matching the string to the former holder.
 
 > Note: the VPR does not re-validate anything at rotation. The ecosystems that accredited the service validated an organization, not a string; an [[ref: ecosystem governance authority]] whose framework binds accreditation to a particular identifier (a method, a domain) learns the rotation from the event and keeps its usual remedy, revocation of the `Accreditation` entry. Credentials that carry the former string, as issuer or as subject, are re-issued by their issuers during the transition window, and the former DID Document SHOULD stay resolvable until then so that proofs made with its keys still verify.
 
-> Note: there is no message to remove a `VerifiableService` entry. Once registered, an entry is permanent: the credential digests anchored under it, the exchanges run in its context and the `Accreditation` entries bound to it, while they exist, reference its `id`, and trust resolution resolves the issuer of a credential through that link to the entry's identifier for as long as the credential may be evaluated, which the registry cannot know. A wrong identifier string is corrected by [[MOD-VS-MSG-3]](#mod-vs-msg-3-rotate-verifiable-identifier) Rotate Verifiable Identifier, with a transition of 0 when nothing was issued under it; an identifier that is no longer operated, or that its owner no longer needs, has its VS account cleared by [[MOD-VS-MSG-2]](#mod-vs-msg-2-update-verifiable-service) and stays registered to its owner. The registration deposit is never refunded.
+> Note: there is no message to remove a `VerifiableService` entry. Once registered, an entry is permanent: the credential digests anchored under it, the exchanges run in its context and the `Accreditation` entries bound to it, while they exist, reference its `id`, and trust resolution resolves the issuer of a credential through that link to the entry's identifier for as long as the credential may be evaluated, which the registry cannot know. A wrong identifier string is corrected by reserving the right one and rotating to it ([[MOD-VS-MSG-3]](#mod-vs-msg-3-rotate-verifiable-identifier)), with a transition of 0 when nothing was issued under it; an identifier that is no longer operated, or that its owner no longer needs, has its VS account cleared by [[MOD-VS-MSG-2]](#mod-vs-msg-2-update-verifiable-service) and stays registered to its owner. The [[ref: creation fee]] is never refunded.
 
 #### [MOD-VS-MSG-4] Update Module Parameters
 
-Update the Verifiable Service and Delegation parameters of [[GLO]](#glo-global-variables): `vs_registration_deposit`, `ecosystem_creation_deposit`, `vid_rotation_max_transition` and `vs_account_fee_period`.
+Update the Verifiable Service parameters of [[GLO]](#glo-global-variables): `vs_creation_fee` and `vid_rotation_max_transition`.
 
 Can only be executed through a [[ref: governance proposal]].
 
@@ -7158,9 +7359,8 @@ If any of these precondition checks fail, [[ref: transaction]] MUST abort.
 ###### [MOD-VS-MSG-4-2-1] Update Module Parameters basic checks
 
 - `signer` MUST be `GlobalVariables.council_account`, else abort.
-- `params`: size of `params` MUST be greater than 0. For each `param` <`key`, `value`>, `key` MUST be one of the Delegation and Verifiable Service parameters of [[GLO]](#glo-global-variables), else abort: a module changes its own groups only, and no message changes the immutable parameters nor the Network governance group ([GlobalVariables](#globalvariables)).
-- `vs_registration_deposit` and `ecosystem_creation_deposit`, if updated, MUST be ≥ 0, and `vid_rotation_max_transition` MUST be a duration > 0, else abort.
-- `vs_account_fee_period` (Delegation group), if updated, MUST be a duration > 0, else abort. The new value applies to the allowances granted or adjusted afterwards ([[MOD-DE-MSG-5-5]](#mod-de-msg-5-5-adjust-vs-account-fee-allowance)): an entry's allowance keeps its period until the entry's next configuration change, so two periods coexist meanwhile, each a cap on its own allowance.
+- `params`: size of `params` MUST be greater than 0. For each `param` <`key`, `value`>, `key` MUST be one of the Verifiable Service parameters of [[GLO]](#glo-global-variables), else abort: a module changes its own groups only, and no message changes the immutable parameters nor the Network governance group ([GlobalVariables](#globalvariables)).
+- `vs_creation_fee`, if updated, MUST be ≥ 0, and `vid_rotation_max_transition` MUST be a duration > 0, else abort.
 
 ###### [MOD-VS-MSG-4-2-2] Update Module Parameters fee checks
 
@@ -7179,7 +7379,7 @@ Anyone CAN execute this method.
 ##### [MOD-VS-QRY-1-1] Get Verifiable Service query parameters
 
 - `id` (uint64) (*conditional*): the id of the `VerifiableService` entry.
-- `vid` (string) (*conditional*): an identifier string; matches the entry whose current `vid` is the string. Exactly one of `id` and `vid` MUST be provided.
+- `vid` (string) (*conditional*): an identifier string; matches the entry whose current `vid` is the string; a reserved identifier matches nothing. Exactly one of `id` and `vid` MUST be provided.
 
 ##### [MOD-VS-QRY-1-2] Get Verifiable Service query checks
 
@@ -7217,21 +7417,30 @@ Anyone CAN execute this method.
 
 ##### [MOD-VS-QRY-3-3] List Module Parameters execution
 
-Return the module parameters: `vs_registration_deposit`, `ecosystem_creation_deposit`, `vid_rotation_max_transition` and `vs_account_fee_period`.
+Return the module parameters: `vs_creation_fee` and `vid_rotation_max_transition`.
 
 
 ## Initial Data Requirements
 
-A network of this version starts from a genesis built for it. This specification defines no migration from the state of a chain that runs an earlier version: such a network is started anew. A genesis produced by exporting the state of a chain of this version is covered by [[TUG]](#tug-genesis-trust-unit-index).
+A network of this version starts from a genesis built for it. This specification defines no migration from the state of a chain that runs an earlier version: such a network is started anew. A genesis produced by exporting the state of a chain of this version is covered by [[TUG]](#tug-genesis-trust-unit-index). Two rules bind the time of such a genesis. Its genesis time MUST NOT be earlier than the time of the last block of the exported state, else the genesis is invalid: the first block would run before the dates the state holds, and what had expired would be valid again for that block. And an `x/feegrant` allowance whose expiration is at or before that genesis time MUST NOT be carried into it, with whatever the implementation keeps about it, exactly as if the chain had run until then; the `FeeGrant` or `Sponsorship` entry it realized is carried, ended by expiry. Such a genesis MAY take another chain id; it carries `GlobalVariables.vpr_id` and every stored `json_schema` unchanged.
 
 ### [GLO] Global Variables
 
 Global variables CAN only be changed by the [[ref: governance authority]] through proposals, except the immutable ones ([GlobalVariables](#globalvariables)).
 
-Default values MUST be set at VPR initialization (genesis). Below you'll find some possible values. These values will have to be defined in the [[ref: governance framework]].
+Default values MUST be set at VPR initialization (genesis). Below you'll find some possible values. These values will have to be defined in the [[ref: governance framework]]. Every [[ref: creation fee]] MUST be present in the genesis state with a value greater than or equal to 0; the entries a genesis state contains pay none.
+
+**Corporation:**
+
+- `corporation_creation_fee` (number) (*mandatory*): in [[ref: main fiat currency]]; to be defined in the governance framework.
+
+**Ecosystem:**
+
+- `ecosystem_creation_fee` (number) (*mandatory*): in [[ref: main fiat currency]]; to be defined in the governance framework.
 
 **Credential Schema:**
 
+- `credential_schema_creation_fee` (number) (*mandatory*): in [[ref: main fiat currency]]; to be defined in the governance framework.
 - `credential_schema_schema_max_size` (number) (*mandatory*): 8192.
 - `credential_schema_issuer_grantor_accreditation_validity_period_max_days` (number) (*mandatory*): 3650.
 - `credential_schema_verifier_grantor_accreditation_validity_period_max_days` (number) (*mandatory*): 3650.
@@ -7260,7 +7469,7 @@ Default values MUST be set at VPR initialization (genesis). Below you'll find so
 - `validator_min_uptime` (decimal) (*mandatory*): 0.90.
 - `council_budget` (decimal) (*mandatory*): to be defined in the governance framework, in [[ref: main fiat currency]].
 - `foundation_budget` (decimal) (*mandatory*): to be defined in the governance framework, in [[ref: main fiat currency]].
-- `foundation_account` (account) (*mandatory*): to be defined in the genesis state.
+- `foundation_account` (account) (*mandatory*): to be defined in the genesis state, under the same rule as an update ([[MOD-DS-MSG-1]](#mod-ds-msg-1-update-module-parameters)): neither the distribution pool account nor a module account that cannot spend.
 - `vna_holder_max_yield_rate` (decimal) (*mandatory*): to be defined in the governance framework.
 - `unbonding_period` (duration) (*mandatory*): 28 days.
 - `bonding_enabled` (boolean) (*mandatory*): false.
@@ -7277,10 +7486,13 @@ Default values MUST be set at VPR initialization (genesis). Below you'll find so
 
 - `vs_account_fee_period` (duration) (*mandatory*): 1 day.
 
+**Digests:**
+
+- `digest_creation_fee` (number) (*mandatory*): in [[ref: main fiat currency]]; to be defined in the governance framework.
+
 **Verifiable Service:**
 
-- `vs_registration_deposit` (number) (*mandatory*): in [[ref: main fiat currency]]; to be defined in the governance framework, as a state fee: low enough for an integrator to register the identifiers of every service it hosts.
-- `ecosystem_creation_deposit` (number) (*mandatory*): in [[ref: main fiat currency]]; to be defined in the governance framework.
+- `vs_creation_fee` (number) (*mandatory*): in [[ref: main fiat currency]]; to be defined in the governance framework, low enough for an integrator to register the identifiers of every service it hosts.
 - `vid_rotation_max_transition` (duration) (*mandatory*): 180 days.
 
 **Network fees:**
@@ -7290,6 +7502,7 @@ Default values MUST be set at VPR initialization (genesis). Below you'll find so
 
 **Network governance:**
 
+- `vpr_id` (string(32)) (*mandatory*): the chain id of the first genesis without its revision number (`vna-mainnet` for `vna-mainnet-1`); immutable, and carried unchanged by a genesis produced by exporting the state of the chain, whatever chain id that genesis takes.
 - `council_account` (account) (*mandatory*): the policy account of the genesis council group ([GCO](#gco-genesis-council)).
 - `network_governance_framework_versions` (uint64[]) (*mandatory*): the id of the genesis version ([[NGG]](#ngg-genesis-network-governance-framework)).
 - `ngf_acceptance_deadline` (timestamp) (*optional*): null.
@@ -7297,6 +7510,7 @@ Default values MUST be set at VPR initialization (genesis). Below you'll find so
 **Governance Framework:**
 
 - `gf_acceptance_grace_min` (duration) (*mandatory*): 30 days (2,592,000 seconds); to be confirmed in the governance framework.
+- `gf_document_creation_fee` (number) (*mandatory*): in [[ref: main fiat currency]]; to be defined in the governance framework.
 
 ### [TUG] Genesis Trust Unit Index
 
@@ -7304,7 +7518,7 @@ The genesis state of the trust deposit module MUST contain `tu_peg_value`, the p
 
 ### [XRG] Genesis Exchange Rate
 
-The genesis state MUST contain one `ExchangeRate` entry with base (FIAT, `main_fiat_currency`) and quote (COIN, [[ref: native denom]]), its `rate` being the number of base units of native denom per minor unit of the main fiat currency, scaled by `rate_scale`, with `state` = true and a valid, non-expired `rate`, and one `ExchangeRateAuthorization` designating the launch feeder for that entry, with `max_deviation_bps` set and an `expiration` later than the genesis time. Without this entry no transaction fee can be computed and no transaction can be executed ([[NET-FEE-1]](#net-fee-1-network-gas-price)); while the entry is disabled or its rate expired, no [[ref: trust unit]] can be minted, no slash debt repaid, and no corporation, verifiable service entry or ecosystem created (their deposits are priced at the rate of the block), until governance enables it ([[MOD-XR-MSG-3]](#mod-xr-msg-3-set-exchange-rate-state)) and a feeder pushes a rate ([[MOD-XR-MSG-2]](#mod-xr-msg-2-update-exchange-rate)). Before the native denom is listed on a market, the [[ref: governance framework]] declares the reference price that the feeder pushes (typically the last sale price); the time-weighted-average rule of [[MOD-XR-MSG-2]](#mod-xr-msg-2-update-exchange-rate) applies once a market exists.
+The genesis state MUST contain one `ExchangeRate` entry with base (FIAT, `main_fiat_currency`) and quote (COIN, [[ref: native denom]]), its `rate` being the number of base units of native denom per minor unit of the main fiat currency, scaled by `rate_scale`, with `state` = true and a valid, non-expired `rate`, `anchor_rate` equal to `rate` and `anchor_epoch` 0 at the first genesis of the chain, and one `ExchangeRateAuthorization` designating the launch feeder for that entry, with `min_interval` and `max_deviation_bps` set, `rate` × `max_deviation_bps` at least 10000, and an `expiration` later than the genesis time. Without this entry no transaction fee can be computed and no transaction can be executed ([[NET-FEE-1]](#net-fee-1-network-gas-price)); while the entry is disabled or its rate expired, no [[ref: trust unit]] can be minted, no slash debt repaid, and no corporation, verifiable service entry or ecosystem created (their deposits are priced at the rate of the block), until governance enables it ([[MOD-XR-MSG-3]](#mod-xr-msg-3-set-exchange-rate-state)) and a feeder pushes a rate ([[MOD-XR-MSG-2]](#mod-xr-msg-2-update-exchange-rate)). Before the native denom is listed on a market, the [[ref: governance framework]] declares the reference price that the feeder pushes (typically the last sale price); the time-weighted-average rule of [[MOD-XR-MSG-2]](#mod-xr-msg-2-update-exchange-rate) applies once a market exists.
 
 ### [GCO] Genesis Council
 
