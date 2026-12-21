@@ -6849,6 +6849,7 @@ The **Update Exchange Rate** method allows a feeder authorized by network govern
 - `signer` (account) (*mandatory*): (Signer) the account pushing the new rate. It MUST be a feeder: the `feeder` of an `ExchangeRateAuthorization` for the target `ExchangeRate`.
 - `id` (uint64) (*mandatory*): id of the target `ExchangeRate` entry.
 - `rate` (uint64) (*mandatory*): the new fixed-point integer rate value.
+- `rate_scale` (uint32) (*mandatory*): the number of decimal digits in which the feeder expresses `rate`. It names the scale and changes nothing: a rate is rescaled only by [[MOD-XR-MSG-7]](#mod-xr-msg-7-rescale-exchange-rate).
 
 ##### [MOD-XR-MSG-2-2] Update Exchange Rate precondition checks
 
@@ -6862,11 +6863,12 @@ If any of the following conditions is not satisfied, [[ref: transaction]] MUST a
 - `signer` (account): (Signer) signature must be verified.
 - `id` MUST refer to an existing `ExchangeRate` entry `xr` with `xr.state` = true.
 - `rate` MUST be strictly greater than 0.
+- `rate_scale` MUST equal `xr.rate_scale`, else abort: a feeder that has not seen a rescale of the entry ([[MOD-XR-MSG-7]](#mod-xr-msg-7-rescale-exchange-rate)) would otherwise push a rate wrong by a power of ten.
 - **Authorization**:
   - An `ExchangeRateAuthorization` `xrauthz` MUST exist where `xrauthz.xr_id` = `id` and `xrauthz.feeder` = `signer`.
   - `xrauthz.expiration` MUST be in the future (`now() < xrauthz.expiration`).
   - If `xrauthz.min_interval` is set, then `now() - xr.updated` MUST be greater than or equal to `xrauthz.min_interval`.
-  - Circuit breaker. Let `e` be the number of the [[ref: epoch]] the block time falls in ([Trust Unit Index](#trust-unit-index)), and `anchor` the rate at the start of that epoch: `xr.anchor_rate` if `xr.anchor_epoch` = `e`, else `xr.rate` (no update was made yet in this epoch). If `xrauthz.max_deviation_bps` is set, then both `rate * 10000` ≤ `anchor * (10000 + xrauthz.max_deviation_bps)` and `anchor * 10000` ≤ `rate * (10000 + xrauthz.max_deviation_bps)` MUST hold (i.e., the new `rate` is at most (1 + `xrauthz.max_deviation_bps` / 10000) times the rate at the start of the epoch and at least that rate divided by the same factor, whatever the updates already made in the epoch). Both values share the same `xr.rate_scale`, since `MOD-XR-MSG-2` does not update the scale. The products of this check MUST be computed exactly, without overflow: for a large `rate` they do not fit in 64 bits. When `anchor` × `xrauthz.max_deviation_bps` is lower than 10000, a step of one unit already exceeds the bound and no update is accepted: the entry is then rescaled ([[MOD-XR-MSG-7]](#mod-xr-msg-7-rescale-exchange-rate)).
+  - Circuit breaker. Let `e` be the number of the [[ref: epoch]] the block time falls in ([Trust Unit Index](#trust-unit-index)), and `anchor` the rate at the start of that epoch: `xr.anchor_rate` if `xr.anchor_epoch` = `e`, else `xr.rate` (no update was made yet in this epoch). If `xrauthz.max_deviation_bps` is set, then both `rate * 10000` ≤ `anchor * (10000 + xrauthz.max_deviation_bps)` and `anchor * 10000` ≤ `rate * (10000 + xrauthz.max_deviation_bps)` MUST hold (i.e., the new `rate` is at most (1 + `xrauthz.max_deviation_bps` / 10000) times the rate at the start of the epoch and at least that rate divided by the same factor, whatever the updates already made in the epoch). Both values share the same `xr.rate_scale`: the check on `rate_scale` above ensures it for the rate pushed, and `MOD-XR-MSG-2` does not update the scale. The products of this check MUST be computed exactly, without overflow: for a large `rate` they do not fit in 64 bits. When `anchor` × `xrauthz.max_deviation_bps` is lower than 10000, a step of one unit already exceeds the bound and no update is accepted: the entry is then rescaled ([[MOD-XR-MSG-7]](#mod-xr-msg-7-rescale-exchange-rate)).
 
 ###### [MOD-XR-MSG-2-2-2] Update Exchange Rate fee checks
 
