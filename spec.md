@@ -2001,7 +2001,7 @@ Each group below is owned by the module whose Update Module Parameters message c
 **Governance Framework:**
 
 - `gf_acceptance_grace_min` (duration) (*mandatory*): the minimum grace period an activation of a governance framework version MUST give to the parties bound by it, whatever the framework ([[MOD-GF-MSG-2]](#mod-gf-msg-2-increase-active-governance-framework-version)); no maximum.
-- `gf_document_creation_fee` (number) (*mandatory*): [[ref: creation fee]] of a `GovernanceFrameworkDocument` entry, paid for every document: one added by [[MOD-GF-MSG-1]](#mod-gf-msg-1-add-governance-framework-document), the network's own included, and the first document that [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation) and [[MOD-ES-MSG-1]](#mod-es-msg-1-create-ecosystem) create.
+- `gf_document_creation_fee` (number) (*mandatory*): [[ref: creation fee]] of a `GovernanceFrameworkDocument` entry, paid for every document that is created, not for one that is replaced: one created by [[MOD-GF-MSG-1]](#mod-gf-msg-1-add-governance-framework-document), the network's own included, and the first document that [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation) and [[MOD-ES-MSG-1]](#mod-es-msg-1-create-ecosystem) create.
 
 ## Network Governance
 
@@ -2930,7 +2930,7 @@ if a mandatory parameter is not present, method MUST abort. When `network` is tr
 
 ###### [MOD-GF-MSG-1-2-2] Add Governance Framework Document fee checks
 
-Fee payer MUST have the required [[ref: estimated transaction fees]] in its [[ref: account]]. The [[ref: creation fee]] of the document, the [[ref: native denom]] value of `GlobalVariables.gf_document_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)), MUST be covered: [[FUND-CHECK-1]](#fund-check-1-debit) MUST pass for `co` with that amount or, when `network` is true, `GlobalVariables.council_account` MUST have an available balance of at least that amount. The exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a [[ref: creation fee]] is not priced with a stale rate, any more than a mint is.
+Fee payer MUST have the required [[ref: estimated transaction fees]] in its [[ref: account]]. When no `GovernanceFrameworkDocument` entry exists for this version and this language, the method creates one, and its [[ref: creation fee]], the [[ref: native denom]] value of `GlobalVariables.gf_document_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)), MUST be covered: [[FUND-CHECK-1]](#fund-check-1-debit) MUST pass for `co` with that amount or, when `network` is true, `GlobalVariables.council_account` MUST have an available balance of at least that amount; and the exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a [[ref: creation fee]] is not priced with a stale rate, any more than a mint is. A message that replaces an existing document creates no entry and pays no [[ref: creation fee]].
 
 ##### [MOD-GF-MSG-1-3] Add Governance Framework Document execution
 
@@ -2938,7 +2938,6 @@ If all precondition checks passed, method is executed.
 
 Method execution MUST perform the following tasks in a [[ref: transaction]], and rollback if any error occurs.
 
-- debit the [[ref: native denom]] value of `GlobalVariables.gf_document_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)) from `co` per [[FUND-CHECK-1]](#fund-check-1-debit), or from `GlobalVariables.council_account` when `network` is true, and transfer it to the [[ref: distribution pool]] account.
 - if a `GovernanceFrameworkVersion` entry `gfv` matching `subject` and `version` does not exist, create and persist a new one:
   - `gfv.id`: auto-incremented uint64
   - `gfv.ecosystem_id`: `ecosystem_id` (null if subject is a Corporation or the network)
@@ -2952,7 +2951,7 @@ Method execution MUST perform the following tasks in a [[ref: transaction]], and
   - `gfd.url`: `doc_url`
   - `gfd.digest_sri`: `doc_digest_sri`
 
-- else, create and persist a new `GovernanceFrameworkDocument` entry `gfd`:
+- else, debit the [[ref: native denom]] value of `GlobalVariables.gf_document_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)) from `co` per [[FUND-CHECK-1]](#fund-check-1-debit), or from `GlobalVariables.council_account` when `network` is true, transfer it to the [[ref: distribution pool]] account, and create and persist a new `GovernanceFrameworkDocument` entry `gfd`:
   - `gfd.id`: auto-incremented uint64
   - `gfd.gfv_id`: `gfv.id`
   - `gfd.created`: current timestamp
