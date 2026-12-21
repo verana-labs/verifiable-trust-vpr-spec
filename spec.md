@@ -2428,7 +2428,7 @@ If any of these precondition checks fail, method MUST abort.
 
 ###### [MOD-CO-MSG-1-2-2] Create Corporation fee checks
 
-Fee payer MUST have the required [[ref: estimated transaction fees]] in its [[ref: account]], and `signer` MUST have an available balance of at least the sum of the [[ref: creation fees]] of what this method creates, each converted to [[ref: native denom]] at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)): `GlobalVariables.corporation_creation_fee`, `GlobalVariables.gf_document_creation_fee` for the first document of the [[ref: CGF]] and, when `vid` is provided, `GlobalVariables.vs_creation_fee`. They are paid by `signer`, the only account that exists before the Corporation does. The exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a [[ref: creation fee]] is not priced with a stale rate, any more than a mint is.
+Fee payer MUST have the required [[ref: estimated transaction fees]] in its [[ref: account]], and `signer` MUST have an available balance of at least the sum of the [[ref: creation fees]] of what this method creates, each converted to [[ref: native denom]] at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)): `GlobalVariables.corporation_creation_fee`, `GlobalVariables.gf_document_creation_fee` for the first document of the [[ref: CGF]] and, when `vid` is provided, `GlobalVariables.vs_creation_fee`. They are paid by `signer`, the only account that exists before the Corporation does. When that sum is greater than 0, the exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a [[ref: creation fee]] is not priced with a stale rate, any more than a mint is.
 
 ##### [MOD-CO-MSG-1-3] Create Corporation execution
 
@@ -2687,7 +2687,7 @@ Several `Ecosystem` entries MAY share the same identifier. The identity of an `E
 
 ###### [MOD-ES-MSG-1-2-2] Create Ecosystem fee checks
 
-Fee payer MUST have an available balance to cover the [[ref: estimated transaction fees]], and [[FUND-CHECK-1]](#fund-check-1-debit) MUST pass for `co` with the sum of the [[ref: creation fees]] of what this method creates, each converted to [[ref: native denom]] at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)): `GlobalVariables.ecosystem_creation_fee` and `GlobalVariables.gf_document_creation_fee` for the first document of the [[ref: EGF]]. The exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a [[ref: creation fee]] is not priced with a stale rate, any more than a mint is.
+Fee payer MUST have an available balance to cover the [[ref: estimated transaction fees]], and [[FUND-CHECK-1]](#fund-check-1-debit) MUST pass for `co` with the sum of the [[ref: creation fees]] of what this method creates, each converted to [[ref: native denom]] at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)): `GlobalVariables.ecosystem_creation_fee` and `GlobalVariables.gf_document_creation_fee` for the first document of the [[ref: EGF]]. When that sum is greater than 0, the exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a [[ref: creation fee]] is not priced with a stale rate, any more than a mint is.
 
 ##### [MOD-ES-MSG-1-3] Create Ecosystem execution
 
@@ -2930,7 +2930,7 @@ if a mandatory parameter is not present, method MUST abort. When `network` is tr
 
 ###### [MOD-GF-MSG-1-2-2] Add Governance Framework Document fee checks
 
-Fee payer MUST have the required [[ref: estimated transaction fees]] in its [[ref: account]]. When no `GovernanceFrameworkDocument` entry exists for this version and this language, the method creates one, and its [[ref: creation fee]], the [[ref: native denom]] value of `GlobalVariables.gf_document_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)), MUST be covered: [[FUND-CHECK-1]](#fund-check-1-debit) MUST pass for `co` with that amount or, when `network` is true, `GlobalVariables.council_account` MUST have an available balance of at least that amount; and the exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a [[ref: creation fee]] is not priced with a stale rate, any more than a mint is. A message that replaces an existing document creates no entry and pays no [[ref: creation fee]].
+Fee payer MUST have the required [[ref: estimated transaction fees]] in its [[ref: account]]. When no `GovernanceFrameworkDocument` entry exists for this version and this language, the method creates one, and its [[ref: creation fee]], the [[ref: native denom]] value of `GlobalVariables.gf_document_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)), MUST be covered: [[FUND-CHECK-1]](#fund-check-1-debit) MUST pass for `co` with that amount or, when `network` is true, `GlobalVariables.council_account` MUST have an available balance of at least that amount; and, when that fee is greater than 0, the exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a [[ref: creation fee]] is not priced with a stale rate, any more than a mint is. A message that replaces an existing document creates no entry and pays no [[ref: creation fee]].
 
 ##### [MOD-GF-MSG-1-3] Add Governance Framework Document execution
 
@@ -3253,7 +3253,7 @@ FIAT metadata SHOULD be pulled from a standard library. It MUST NOT be stored on
 
 ###### [MOD-CS-MSG-1-2-2] Create Credential Schema fee checks
 
-Fee payer MUST have an available balance in its [[ref: account]], to cover the required [[ref: estimated transaction fees]], and [[FUND-CHECK-1]](#fund-check-1-debit) MUST pass for `co` with the [[ref: native denom]] value of `GlobalVariables.credential_schema_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)), the [[ref: creation fee]] of the schema. The exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a [[ref: creation fee]] is not priced with a stale rate, any more than a mint is.
+Fee payer MUST have an available balance in its [[ref: account]], to cover the required [[ref: estimated transaction fees]], and [[FUND-CHECK-1]](#fund-check-1-debit) MUST pass for `co` with the [[ref: native denom]] value of `GlobalVariables.credential_schema_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)), the [[ref: creation fee]] of the schema. When that fee is greater than 0, the exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a [[ref: creation fee]] is not priced with a stale rate, any more than a mint is.
 
 ##### [MOD-CS-MSG-1-3] Create Credential Schema execution
 
@@ -6593,7 +6593,7 @@ if any of these conditions is not satisfied, [[ref: transaction]] MUST abort.
 ###### [MOD-DI-MSG-1-2-2] Store Digest fee checks
 
 - Fee payer MUST have the required [[ref: estimated transaction fees]] in its [[ref: account]];
-- on a direct Msg that creates the entry (no `Digest` entry with this `digest` exists yet), [[FUND-CHECK-1]](#fund-check-1-debit) MUST pass for `co` with the [[ref: native denom]] value of `GlobalVariables.digest_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)), the [[ref: creation fee]] of the digest. The exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a [[ref: creation fee]] is not priced with a stale rate, any more than a mint is. A digest stored for an issuance, when the method is called by [[MOD-AC-MSG-10]](#mod-ac-msg-10-record-credential-issuance), pays no creation fee.
+- on a direct Msg that creates the entry (no `Digest` entry with this `digest` exists yet), [[FUND-CHECK-1]](#fund-check-1-debit) MUST pass for `co` with the [[ref: native denom]] value of `GlobalVariables.digest_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)), the [[ref: creation fee]] of the digest. When that fee is greater than 0, the exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a [[ref: creation fee]] is not priced with a stale rate, any more than a mint is. A digest stored for an issuance, when the method is called by [[MOD-AC-MSG-10]](#mod-ac-msg-10-record-credential-issuance), pays no creation fee.
 
 ##### [MOD-DI-MSG-1-3] Store Digest execution of the method
 
@@ -7222,7 +7222,7 @@ If any of these precondition checks fail, [[ref: transaction]] MUST abort.
 
 ###### [MOD-VS-MSG-1-2-2] Register Verifiable Service fee checks
 
-Fee payer MUST have the required [[ref: estimated transaction fees]] in its [[ref: account]], and [[FUND-CHECK-1]](#fund-check-1-debit) MUST pass for `co` with the [[ref: native denom]] value of `GlobalVariables.vs_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)), the [[ref: creation fee]] of the entry. The exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a [[ref: creation fee]] is not priced with a stale rate, any more than a mint is.
+Fee payer MUST have the required [[ref: estimated transaction fees]] in its [[ref: account]], and [[FUND-CHECK-1]](#fund-check-1-debit) MUST pass for `co` with the [[ref: native denom]] value of `GlobalVariables.vs_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)), the [[ref: creation fee]] of the entry. When that fee is greater than 0, the exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a [[ref: creation fee]] is not priced with a stale rate, any more than a mint is.
 
 ##### [MOD-VS-MSG-1-3] Register Verifiable Service execution
 
@@ -7286,7 +7286,7 @@ If any of these precondition checks fail, [[ref: transaction]] MUST abort.
 
 ###### [MOD-VS-MSG-2-2-2] Update Verifiable Service fee checks
 
-Fee payer MUST have the required [[ref: estimated transaction fees]] in its [[ref: account]]. When `reserved_vid` is provided and differs from `vs.reserved_vid`, [[FUND-CHECK-1]](#fund-check-1-debit) MUST pass for `co` with the [[ref: native denom]] value of `GlobalVariables.vs_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)), the [[ref: creation fee]] of the identifier it reserves. The exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a [[ref: creation fee]] is not priced with a stale rate, any more than a mint is.
+Fee payer MUST have the required [[ref: estimated transaction fees]] in its [[ref: account]]. When `reserved_vid` is provided and differs from `vs.reserved_vid`, [[FUND-CHECK-1]](#fund-check-1-debit) MUST pass for `co` with the [[ref: native denom]] value of `GlobalVariables.vs_creation_fee` at the rate of the block ([[MOD-XR-QRY-3]](#mod-xr-qry-3-get-price)), the [[ref: creation fee]] of the identifier it reserves and, when that fee is greater than 0, the exchange rate entry of [[XRG]](#xrg-genesis-exchange-rate) MUST be enabled and not expired, else [[ref: transaction]] MUST abort: a [[ref: creation fee]] is not priced with a stale rate, any more than a mint is.
 
 ##### [MOD-VS-MSG-2-3] Update Verifiable Service execution
 
