@@ -1975,7 +1975,7 @@ Each group below is owned by the module whose Update Module Parameters message c
 
 **Delegation:**
 
-- `vs_account_fee_period` (duration) (*mandatory*): network-wide cycle length of the VS account fee allowance (see [[MOD-DE-MSG-5-5]](#mod-de-msg-5-5-adjust-vs-account-fee-allowance)): each entry's `fee_spend_limit` is a budget contribution per `vs_account_fee_period`. Default value: 1 day. Adjustable by [[ref: governance proposal]] ([[MOD-VS-MSG-4]](#mod-vs-msg-4-update-module-parameters)); a change applies to the allowances granted or adjusted afterwards.
+- `vs_account_fee_period` (duration) (*mandatory*): network-wide cycle length of the VS account fee allowance (see [[MOD-DE-MSG-5-5]](#mod-de-msg-5-5-adjust-vs-account-fee-allowance)): each entry's `fee_spend_limit` is a budget contribution per `vs_account_fee_period`. Default value: 1 day. Adjustable by [[ref: governance proposal]] ([[MOD-DE-MSG-12]](#mod-de-msg-12-update-module-parameters)); a change applies to the allowances granted or adjusted afterwards.
 
 **Digests:**
 
