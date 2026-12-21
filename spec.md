@@ -7282,7 +7282,7 @@ If any of these precondition checks fail, [[ref: transaction]] MUST abort.
 - `vs_id` (uint64) (*mandatory*): a `VerifiableService` entry `vs` with this id MUST exist and `vs.corporation_id` MUST equal `co.id`; else abort.
 - the VS Account Authorization parameters MUST satisfy the checks of [[MOD-VS-MSG-1-2-1]](#mod-vs-msg-1-2-1-register-verifiable-service-basic-checks), including the policy-address and mutual-exclusion checks on `vs_account` when it is provided.
 - `release_reserved_vid`, if true: `reserved_vid` MUST be absent, else abort.
-- `reserved_vid`, if provided and different from `vs.reserved_vid`: MUST have the form of an identifier ([VerifiableService](#verifiableservice), `vid`), MUST differ from `vs.vid`, and MUST be neither the `vid` nor the `reserved_vid` of any existing `VerifiableService` entry, of this corporation or of another; else abort ([VID ownership](#vid-ownership)).
+- `reserved_vid`, if provided and different from `vs.reserved_vid`: MUST have the form of an identifier ([VerifiableService](#verifiableservice), `vid`), MUST differ from `vs.vid`, and MUST be neither the `vid` nor the `reserved_vid` of any existing `VerifiableService` entry, of this corporation or of another; else abort ([VID ownership](#vid-ownership)). A [[ref: barred]] corporation MAY reserve an identifier: unlike [[MOD-VS-MSG-1]](#mod-vs-msg-1-register-verifiable-service), this method has no bar test, so that a barred corporation can still rotate away from a compromised identifier ([[MOD-VS-MSG-3]](#mod-vs-msg-3-rotate-verifiable-identifier)).
 
 ###### [MOD-VS-MSG-2-2-2] Update Verifiable Service fee checks
 
