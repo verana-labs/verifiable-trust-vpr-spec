@@ -5080,7 +5080,7 @@ If **Credential Presentation** (`verification` is true):
 
 > Note: `total_beneficiary_fees` is expressed in the credential schema pricing asset `(cs.pricing_asset_type, cs.pricing_asset)`.
 
-If `max_trust_fees` is given and `total_beneficiary_fees` is greater than `max_trust_fees`, abort: the exchange costs more than the corporation accepted for it.
+If `max_trust_fees` is given and `total_beneficiary_fees`, the sum of the discounted fees of the beneficiaries each rounded as in [[MOD-AC-MSG-17-4]](#mod-ac-msg-17-4-settle-exchange-fees-execution) step 1, is greater than `max_trust_fees`, abort: the exchange costs more than the corporation accepted for it.
 
 **Step 2: Calculate amounts payer must have available**
 
