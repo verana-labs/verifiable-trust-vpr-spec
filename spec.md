@@ -1415,6 +1415,8 @@ entity "GlobalVariables" as gv {
   +vs_creation_fee: number
   +gf_document_creation_fee: number
   +vid_rotation_max_transition: duration
+  +vs_max_published_credentials: number
+  +vs_max_document_size: number
   +network_gas_price: decimal
   ngf_acceptance_deadline: timestamp
   +gf_acceptance_grace_min: duration
@@ -1985,6 +1987,8 @@ Each group below is owned by the module whose Update Module Parameters message c
 
 - `vs_creation_fee` (number) (*mandatory*): [[ref: creation fee]] of a `VerifiableService` entry, paid once at its registration ([[MOD-VS-MSG-1]](#mod-vs-msg-1-register-verifiable-service), and [[MOD-CO-MSG-1]](#mod-co-msg-1-create-corporation) when it registers an identifier), and of a reserved identifier, paid when [[MOD-VS-MSG-2]](#mod-vs-msg-2-update-verifiable-service) sets one. It prices the holding of an identifier and is not a proof of control.
 - `vid_rotation_max_transition` (duration) (*mandatory*): maximum, and default, transition window of an identifier rotation ([[MOD-VS-MSG-3]](#mod-vs-msg-3-rotate-verifiable-identifier)) and of an ecosystem's move to another service entry ([[MOD-ES-MSG-2]](#mod-es-msg-2-update-ecosystem)).
+- `vs_max_published_credentials` (number) (*mandatory*): maximum number of credentials that trust resolution reads in the DID Document of a service beyond its essential credentials, and of the Linked Verifiable Presentations that it reads for them ([[ref: VT spec]]). Default value: 16. The VPR enforces nothing with this value, since a DID Document is not on the registry: it publishes one value for every resolver of this VPR. Adjustable by [[ref: governance proposal]]. A resolver applies the value in force when it reads a DID Document, so a change reaches a service at the next read of its DID Document, not before.
+- `vs_max_document_size` (number) (*mandatory*): maximum size, in bytes, of the body of a response that trust resolution accepts when it fetches a DID Document, a Linked Verifiable Presentation or a VTJSC ([[ref: VT spec]]). Default value: 1,048,576 (1 MiB). As for `vs_max_published_credentials`, the VPR enforces nothing with it, and a change reaches a document at its next read.
 
 **Network fees:**
 
@@ -7353,7 +7357,7 @@ The method MUST emit an event carrying `vs.id`, `former`, `vid` and `transition_
 
 #### [MOD-VS-MSG-4] Update Module Parameters
 
-Update the Verifiable Service parameters of [[GLO]](#glo-global-variables): `vs_creation_fee` and `vid_rotation_max_transition`.
+Update the Verifiable Service parameters of [[GLO]](#glo-global-variables): `vs_creation_fee`, `vid_rotation_max_transition`, `vs_max_published_credentials` and `vs_max_document_size`.
 
 Can only be executed through a [[ref: governance proposal]].
 
@@ -7371,6 +7375,7 @@ If any of these precondition checks fail, [[ref: transaction]] MUST abort.
 - `signer` MUST be `GlobalVariables.council_account`, else abort.
 - `params`: size of `params` MUST be greater than 0. For each `param` <`key`, `value`>, `key` MUST be one of the Verifiable Service parameters of [[GLO]](#glo-global-variables), else abort: a module changes its own groups only, and no message changes the immutable parameters nor the Network governance group ([GlobalVariables](#globalvariables)).
 - `vs_creation_fee`, if updated, MUST be ≥ 0, and `vid_rotation_max_transition` MUST be a duration > 0, else abort.
+- `vs_max_published_credentials`, if updated, MUST be an integer ≥ 0, and `vs_max_document_size` MUST be an integer > 0, else abort.
 
 ###### [MOD-VS-MSG-4-2-2] Update Module Parameters fee checks
 
@@ -7427,7 +7432,7 @@ Anyone CAN execute this method.
 
 ##### [MOD-VS-QRY-3-3] List Module Parameters execution
 
-Return the module parameters: `vs_creation_fee` and `vid_rotation_max_transition`.
+Return the module parameters: `vs_creation_fee`, `vid_rotation_max_transition`, `vs_max_published_credentials` and `vs_max_document_size`.
 
 
 ## Initial Data Requirements
@@ -7504,6 +7509,8 @@ Default values MUST be set at VPR initialization (genesis). Below you'll find so
 
 - `vs_creation_fee` (number) (*mandatory*): in [[ref: main fiat currency]]; to be defined in the governance framework, low enough for an integrator to register the identifiers of every service it hosts.
 - `vid_rotation_max_transition` (duration) (*mandatory*): 180 days.
+- `vs_max_published_credentials` (number) (*mandatory*): 16.
+- `vs_max_document_size` (number) (*mandatory*): 1,048,576 bytes.
 
 **Network fees:**
 
