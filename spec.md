@@ -1620,6 +1620,8 @@ A `GovernanceFrameworkVersion` represents a single version of an [[ref: EGF]], o
 - `url` (string(512)) (*mandatory*): URL where the document is published.
 - `digest_sri` (string) (*mandatory*): digest_sri of the document.
 
+> Constraint: a `GovernanceFrameworkVersion` has at most one document per language. Wherever this specification compares language tags, the case of ASCII letters is ignored, as [BCP 47](https://www.rfc-editor.org/info/bcp47) asks: `en-US` and `en-us` are one language. `language` is stored as it was sent when the entry was created, and a replacement of the document keeps it.
+
 ### EcosystemAcceptance
 
 An `EcosystemAcceptance` records the [[ref: governance framework acceptance]] of the [[ref: EGF]] of an ecosystem by a corporation: the last version it accepted. One entry per (ecosystem, corporation) pair, written by [[MOD-GF-MSG-3]](#mod-gf-msg-3-accept-governance-framework-version) and read by [[GF-CHECK-3]](#gf-check-3-ecosystem-governance-framework-acceptance) on every act of the corporation in the ecosystem; the history of acceptances is the event stream of the message, served by indexers. The controller of the ecosystem has no entry.
